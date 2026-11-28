@@ -1,0 +1,103 @@
+<!--
+  The empty line at the bottom of a log where you type new entries.
+  Type a line, press Enter, keep typing. Prefixes (- o * !) turn into the
+  bullet type or signifier as soon as you type the space after them.
+  Click the bullet on the left to cycle task → event → note.
+-->
+<script>
+  import { absorbPrefixes, nextType } from '../lib/parse.js';
+  import * as act from '../lib/actions.js';
+
+  let { where, onleave, autofocus = false, placeholder = 'Add an entry…' } = $props();
+
+  let value = $state('');
+  let pending = $state({ type: 'task', priority: false, idea: false });
+  let box = $state();
+
+  const glyph = $derived(pending.type === 'event' ? '○' : pending.type === 'note' ? '–' : '•');
+
+  export function focus() {
+    box?.focus();
+  }
+
+  $effect(() => {
+    if (autofocus) box?.focus();
+  });
+
+  function oninput() {
+    value = absorbPrefixes(value, pending);
+  }
+
+  async function onkeydown(e) {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      const text = value.trim();
+      if (!text) return;
+      // Clear the line *before* saving, so anything you start typing
+      // straight away isn't wiped when the save finishes.
+      const fields = { ...pending, text, where };
+      value = '';
+      pending = { type: 'task', priority: false, idea: false };
+      await act.add(fields);
+    } else if (e.key === 'Escape' || (e.key === 'ArrowUp' && value === '')) {
+      e.preventDefault();
+      box.blur();
+      onleave?.();
+    } else if (e.key === 'Backspace' && value === '' && (pending.type !== 'task' || pending.priority || pending.idea)) {
+      // Backspace on an empty line clears the type/signifiers you picked.
+      pending = { type: 'task', priority: false, idea: false };
+    }
+  }
+</script>
+
+<div class="new">
+  <span class="sig">{pending.priority ? '*' : ''}{pending.idea ? '!' : ''}</span>
+  <button class="bullet" title="Bullet type: {pending.type}. Click to change" onclick={() => { pending.type = nextType(pending.type); box.focus(); }}>
+    {glyph}
+  </button>
+  <input
+    id="new-entry-{where}"
+    bind:this={box}
+    bind:value
+    {oninput}
+    {onkeydown}
+    {placeholder}
+    autocomplete="off"
+    aria-label="New entry"
+  />
+</div>
+
+<style>
+  .new {
+    display: grid;
+    grid-template-columns: 22px 24px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 4px;
+    min-height: calc(var(--line) * 1.5);
+  }
+  .sig { font-family: var(--font-mono); color: var(--accent); text-align: center; font-size: 0.9rem; }
+  .bullet {
+    font-family: var(--font-mono);
+    background: none;
+    border: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 4px;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .bullet:hover { background: var(--select); color: var(--ink); }
+  input {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--rule);
+    padding: 4px 0;
+    outline: none;
+    min-width: 0;
+  }
+  input:focus { border-bottom-color: var(--accent); }
+  input::placeholder { color: var(--ink-muted); opacity: 0.8; }
+</style>

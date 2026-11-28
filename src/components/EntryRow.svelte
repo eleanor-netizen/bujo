@@ -1,0 +1,230 @@
+<!--
+  One line in a log: signifier · bullet · text · a small note on the right.
+  Click the bullet to tick a task done. Double-click the text to edit it.
+  Hovering (or selecting with the keyboard) shows small action buttons.
+-->
+<script>
+  import { untrack } from 'svelte';
+  import { glyphFor } from '../lib/parse.js';
+  import { shortLabel, addDays } from '../lib/dates.js';
+  import { isDayWhere, dateOfWhere } from '../lib/db.js';
+  import { app } from '../lib/app.svelte.js';
+  import * as act from '../lib/actions.js';
+
+  let {
+    entry,
+    selected = false,
+    editing = false,
+    scheduling = false,
+    showOrigin = false, // for "still open from earlier": show which day it came from
+    onselect,
+    onedit,
+    onschedule,
+    onstopedit,
+    onstopschedule,
+  } = $props();
+
+  let draft = $state('');
+  let scheduleDate = $state('');
+  let editBox = $state();
+  let dateBox = $state();
+  let rowEl = $state();
+
+  // When editing starts, copy the text into the edit box and focus it.
+  // (untrack: if another tab changes this entry meanwhile, don't wipe what you're typing.)
+  $effect(() => {
+    if (editing) {
+      draft = untrack(() => entry.text);
+      queueMicrotask(() => editBox?.focus());
+    }
+  });
+
+  $effect(() => {
+    if (scheduling) {
+      scheduleDate = addDays(untrack(() => app.today), 1);
+      queueMicrotask(() => dateBox?.focus());
+    }
+  });
+
+  // Keep the selected row visible when moving with j/k.
+  $effect(() => {
+    if (selected) rowEl?.scrollIntoView({ block: 'nearest' });
+  });
+
+  const isTask = $derived(entry.type === 'task');
+  const isOpenTask = $derived(isTask && entry.state === 'open');
+  const label = (where) => {
+    if (!isDayWhere(where)) return where;
+    const d = dateOfWhere(where);
+    return d === app.today ? 'today' : shortLabel(d);
+  };
+
+  // The small grey note on the right side of the row.
+  const extra = $derived.by(() => {
+    if (entry.movedTo) return `→ ${label(entry.movedTo.where)}`;
+    if (showOrigin) return label(entry.where);
+    if (entry.movedFrom) return `from ${label(entry.movedFrom.where)}`;
+    return '';
+  });
+
+  const bulletTitle = $derived(
+    !isTask ? entry.type
+      : entry.state === 'open' ? 'Open task. Click to mark done'
+      : entry.state === 'done' ? 'Done. Click to reopen'
+      : entry.state
+  );
+
+  function finishEdit(save) {
+    if (save) act.editText(entry, draft);
+    onstopedit?.();
+  }
+
+  function editKeys(e) {
+    if (e.key === 'Enter') { e.preventDefault(); finishEdit(true); }
+    if (e.key === 'Escape') { e.preventDefault(); finishEdit(false); }
+  }
+
+  function confirmSchedule() {
+    act.schedule(entry, scheduleDate);
+    onstopschedule?.();
+  }
+
+  function scheduleKeys(e) {
+    if (e.key === 'Enter') { e.preventDefault(); confirmSchedule(); }
+    if (e.key === 'Escape') { e.preventDefault(); onstopschedule?.(); }
+  }
+
+  // Buttons inside the row shouldn't also count as "select this row".
+  const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<li
+  bind:this={rowEl}
+  class="row {entry.type} {entry.state ?? ''}"
+  class:selected
+  onclick={() => onselect?.()}
+>
+  <span class="sig" aria-label={[entry.priority && 'priority', entry.idea && 'idea'].filter(Boolean).join(', ')}>
+    {entry.priority ? '*' : ''}{entry.idea ? '!' : ''}
+  </span>
+
+  <button class="bullet" title={bulletTitle} onclick={stop(() => act.toggleDone(entry))} disabled={!isTask}>
+    {glyphFor(entry)}
+  </button>
+
+  {#if editing}
+    <input
+      class="edit"
+      bind:this={editBox}
+      bind:value={draft}
+      onkeydown={editKeys}
+      onblur={() => finishEdit(true)}
+      aria-label="Edit entry"
+    />
+  {:else}
+    <span class="text" ondblclick={() => onedit?.()}>{entry.text}</span>
+  {/if}
+
+  {#if scheduling}
+    <span class="schedule" onclick={(e) => e.stopPropagation()}>
+      <input type="date" bind:this={dateBox} bind:value={scheduleDate} onkeydown={scheduleKeys} aria-label="Schedule for" />
+      <button class="btn primary" onclick={confirmSchedule}>schedule</button>
+      <button class="btn" onclick={() => onstopschedule?.()}>cancel</button>
+    </span>
+  {:else}
+    <span class="extra">{extra}</span>
+  {/if}
+
+  {#if !editing && !scheduling}
+    <span class="actions">
+      {#if isOpenTask}
+        <button class="btn" title="Migrate forward a day (>)" onclick={stop(() => act.migrate(entry, app.today))}>&gt;</button>
+        <button class="btn" title="Schedule for a date (<)" onclick={stop(() => onschedule?.())}>&lt;</button>
+      {/if}
+      {#if isTask && (entry.state === 'open' || entry.state === 'cancelled')}
+        <button class="btn" title="Cancel / restore (c)" onclick={stop(() => act.toggleCancel(entry))}>{entry.state === 'cancelled' ? 'restore' : 'cancel'}</button>
+      {/if}
+      <button class="btn" title="Delete (Delete key)" onclick={stop(() => act.remove(entry))}>delete</button>
+    </span>
+  {/if}
+</li>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: 22px 24px minmax(0, 1fr) auto;
+    position: relative;
+    align-items: center;
+    column-gap: 4px;
+    min-height: calc(var(--line) * 1.5);
+    padding: 0 6px;
+    margin: 0 -6px;
+    border-radius: 6px;
+    list-style: none;
+  }
+  .row.selected { background: var(--select); box-shadow: inset 2px 0 0 var(--accent); }
+
+  .sig { font-family: var(--font-mono); color: var(--accent); font-weight: 500; text-align: center; font-size: 0.9rem; }
+
+  .bullet {
+    font-family: var(--font-mono);
+    background: none;
+    border: none;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 1rem;
+  }
+  .bullet:hover:not(:disabled) { background: var(--select); }
+  .bullet:disabled { cursor: default; opacity: 1; }
+
+  .text { min-width: 0; overflow-wrap: anywhere; padding: 4px 0; }
+  .note .text { color: var(--ink-soft); }
+  .done .text, .migrated .text, .scheduled .text,
+  .migrated .bullet, .scheduled .bullet { color: var(--ink-muted); }
+  .cancelled .text { text-decoration: line-through; color: var(--ink-muted); }
+
+  .edit {
+    font: inherit;
+    color: inherit;
+    border: none;
+    border-bottom: 1px solid var(--accent);
+    background: transparent;
+    padding: 4px 0;
+    outline: none;
+    min-width: 0;
+  }
+
+  .extra { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); white-space: nowrap; padding-left: 8px; }
+
+  /* Action buttons float over the right end of the row on hover, so the
+     grey notes on the right line up on every row. */
+  .actions {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 4px;
+    padding-left: 12px;
+    background: linear-gradient(to right, transparent, var(--paper) 12px);
+    visibility: hidden;
+  }
+  .row.selected .actions { background: linear-gradient(to right, transparent, var(--select-solid) 12px); }
+  .row:hover .actions, .row.selected .actions { visibility: visible; }
+
+  .schedule { display: flex; gap: 6px; align-items: center; padding-left: 8px; }
+  .schedule input {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+</style>

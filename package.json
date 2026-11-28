@@ -1,0 +1,23 @@
+{
+  "name": "bujo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A personal digital bullet journal that runs in the browser and keeps data local.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "svelte": "^5.59.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@fontsource/caveat": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/shantell-sans": "^5.3.0",
+    "dexie": "^4.4.7"
+  }
+}

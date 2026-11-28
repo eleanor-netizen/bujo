@@ -1,0 +1,51 @@
+// App-wide state shared between screens: which tab is showing, what "today"
+// is, which day the Day view is looking at, and which pop-ups are open.
+
+import { todayKey, msUntilMidnight } from './dates.js';
+
+export const app = $state({
+  tab: 'day', // 'year' | 'month' | 'day' | 'lists'
+  today: todayKey(),
+  viewDate: todayKey(), // the day shown in the Day view
+  quickAddOpen: false,
+  helpOpen: false,
+});
+
+/**
+ * Keep `app.today` correct without a page refresh.
+ *
+ * A timer fires just after midnight. Laptops that sleep can make timers
+ * late, so we also re-check whenever the tab becomes visible or focused.
+ * If you were looking at "today" when the date changed, the view follows
+ * along to the new today; if you were looking at some other day, it stays put.
+ */
+export function startDayWatcher() {
+  let timer;
+  const check = () => {
+    const now = todayKey();
+    if (now !== app.today) {
+      if (app.viewDate === app.today) app.viewDate = now;
+      app.today = now;
+    }
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      check();
+      schedule();
+    }, msUntilMidnight() + 1000);
+  };
+  schedule();
+  const onWake = () => {
+    check();
+    schedule();
+  };
+  document.addEventListener('visibilitychange', onWake);
+  window.addEventListener('focus', onWake);
+}
+
+/** True when the keyboard is in a text box, so single-key shortcuts must stay out of the way. */
+export function isTyping(event) {
+  const el = event.target;
+  return el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+}
