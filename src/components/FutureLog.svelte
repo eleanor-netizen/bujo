@@ -15,9 +15,9 @@
   import { liveQuery } from 'dexie';
   import { calWhere, monthWhere, dateOfWhere } from '../lib/db.js';
   import { addMonths, monthLabel, monthGrid, shortLabel, rangeLabel } from '../lib/dates.js';
-  import { spanLabel } from '../lib/spans.js';
+  import { spanLabel, repeatLabel, startsOn, showsInOverview } from '../lib/spans.js';
   import { app, openMonth } from '../lib/app.svelte.js';
-  import { entriesBetween } from '../lib/queries.js';
+  import { entriesBetween, calendarBetween } from '../lib/queries.js';
   import { parsePrefixes } from '../lib/parse.js';
   import * as act from '../lib/actions.js';
   import { dropZone } from '../lib/dropzone.js';
@@ -35,13 +35,20 @@
 
   $effect(() => {
     const [first, last] = [months[0], months.at(-1)];
-    const a = liveQuery(() => entriesBetween(calWhere(`${first}-01`), calWhere(`${last}-31`))).subscribe((v) => (dated = v));
+    const a = liveQuery(() => calendarBetween(`${first}-01`, `${last}-31`)).subscribe((v) => (dated = v));
     const b = liveQuery(() => entriesBetween(monthWhere(first), monthWhere(last))).subscribe((v) => (undated = v));
     return () => { a.unsubscribe(); b.unsubscribe(); };
   });
 
+  // Each month's dates, so we can find what lands in it (including birthdays
+  // and other repeats set up in earlier months).
+  const datesOf = (m) => monthGrid(m).flat().filter((d) => d.startsWith(m));
+  const firstIn = (e, m) => datesOf(m).find((d) => startsOn(e, d)) ?? null;
+
   const byMonth = $derived(Object.fromEntries(months.map((m) => [m, {
-    dated: dated.filter((e) => e.where.startsWith(`cal:${m}-`)),
+    dated: dated
+      .filter((e) => showsInOverview(e, m) && firstIn(e, m))
+      .sort((a, b) => firstIn(a, m).localeCompare(firstIn(b, m)) || a.order - b.order),
     undated: undated.filter((e) => e.where === monthWhere(m)),
   }])));
 
@@ -81,7 +88,10 @@
     };
   }
 
-  const dayNote = (e) => spanLabel(e) ?? shortLabel(dateOfWhere(e.where));
+  const dayNote = (e, m) => {
+    const d = firstIn(e, m) ?? dateOfWhere(e.where);
+    return [spanLabel(e, d) ?? shortLabel(d), repeatLabel(e)].filter(Boolean).join(' · ');
+  };
 </script>
 
 <div class="future">
@@ -91,7 +101,7 @@
     <div class="m" use:dropZone={() => ({ where: monthWhere(m), siblings: byMonth[m].undated })}>
       <button class="name" onclick={() => openMonth(m)} title="Open {monthLabel(m)}">{monthLabel(m)}</button>
       {#if byMonth[m].dated.length}
-        <DropList entries={byMonth[m].dated} selection={selection} noteFor={dayNote} />
+        <DropList entries={byMonth[m].dated} selection={selection} noteFor={(e) => dayNote(e, m)} />
       {/if}
       {#if byMonth[m].undated.length}
         <DropList entries={byMonth[m].undated} where={monthWhere(m)} selection={selection} />

@@ -18,7 +18,7 @@
   import { addMonths, monthLabel, monthGrid, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen, openDay } from '../lib/app.svelte.js';
   import { calendarBetween } from '../lib/queries.js';
-  import { covers, isMultiDay, spanLabel, startOf } from '../lib/spans.js';
+  import { covers, startsOn, spanLabel, repeatLabel } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import { dropZone } from '../lib/dropzone.js';
   import DropList from './DropList.svelte';
@@ -48,9 +48,10 @@
   });
 
   // For each date: the entries that start on it, and multi-day ones still running from an earlier date.
-  const byDate = $derived(Object.fromEntries(dates.map((d) => [d, calEntries.filter((e) => e.where === calWhere(d))])));
-  const runningOn = $derived(Object.fromEntries(dates.map((d) => [d, calEntries.filter((e) => startOf(e) !== d && covers(e, d))])));
-  const calNote = (e) => spanLabel(e);
+  // (Repeating entries count as "starting" on each date they come round again.)
+  const byDate = $derived(Object.fromEntries(dates.map((d) => [d, calEntries.filter((e) => startsOn(e, d))])));
+  const runningOn = $derived(Object.fromEntries(dates.map((d) => [d, calEntries.filter((e) => !startsOn(e, d) && covers(e, d))])));
+  const calNote = (e, d) => [spanLabel(e, d), repeatLabel(e)].filter(Boolean).join(' · ') || null;
 
   // Which date line has its "add" box open (dates that already have entries
   // show the box only after you click +, to keep the page one line per date).
@@ -128,10 +129,10 @@
           <div class="items">
             {#each runningOn[d] as e (e.id)}
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <div class="running" onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e)}">↳ {e.text}</div>
+              <div class="running" onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e, d)}">↳ {e.text}</div>
             {/each}
             {#if items.length}
-              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={calNote} />
+              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={(e) => calNote(e, d)} onDate={d} />
             {/if}
             {#if (!items.length && !runningOn[d].length) || addingTo === d}
               <NewEntry where={calWhere(d)} defaultType="event" compact={true} quiet={!items.length} placeholder="" autofocus={addingTo === d} onleave={() => (addingTo = null)} />

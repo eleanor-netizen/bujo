@@ -10,11 +10,11 @@
 <script>
   import { liveQuery } from 'dexie';
   import { monthWhere } from '../lib/db.js';
-  import { monthLabel } from '../lib/dates.js';
+  import { monthLabel, monthGrid, addDays, daysBetween } from '../lib/dates.js';
   import { glyphFor } from '../lib/parse.js';
   import { app, isTyping, overlayOpen, openMonth } from '../lib/app.svelte.js';
   import { entriesBetween, calendarBetween } from '../lib/queries.js';
-  import { isMultiDay, startOf } from '../lib/spans.js';
+  import { isMultiDay, repeats, occurrenceStart, firstCovered, showsInOverview } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import PageHeader from './PageHeader.svelte';
   import FutureLog from './FutureLog.svelte';
@@ -36,8 +36,14 @@
 
   const SHOW = 7; // dates listed per month before "+ N more"
   const byMonth = $derived(Object.fromEntries(months.map((m) => {
-    // Calendar lines that start this month, or run into it from an earlier month.
-    const items = dated.filter((e) => startOf(e).slice(0, 7) === m || (isMultiDay(e) && startOf(e).slice(0, 7) < m && e.endDate.slice(0, 7) >= m));
+    // Calendar lines that show up this month (once each, even if they repeat
+    // weekly), in date order, each with the first date it appears.
+    const monthDates = monthGrid(m).flat().filter((d) => d.startsWith(m));
+    const items = dated
+      .filter((e) => showsInOverview(e, m))
+      .map((e) => ({ e, d: firstCovered(e, monthDates) }))
+      .filter((x) => x.d)
+      .sort((a, b) => a.d.localeCompare(b.d) || a.e.order - b.e.order);
     const open = monthTasks.filter((e) => e.where === monthWhere(m) && e.type === 'task' && e.state === 'open').length;
     return [m, { items, open }];
   })));
@@ -57,12 +63,15 @@
     sel.handleKey(e);
   }
 
-  // "3", or "3–7" for a multi-day entry (or "↳ 2" if it started last month and ends on the 2nd).
-  const dayNum = (e, m) => {
-    const s = startOf(e);
+  // "3", "3–7" for a multi-day entry, "↳2" if it ran in from last month
+  // (ending on the 2nd), or "wkly" for something that repeats every week.
+  const dayNum = (e, d, m) => {
+    if (e.repeat === 'weekly' && repeats(e)) return 'wkly';
+    const s = occurrenceStart(e, d);
     if (!isMultiDay(e)) return String(Number(s.slice(8)));
-    if (s.slice(0, 7) < m) return `↳${Number(e.endDate.slice(8))}`;
-    return `${Number(s.slice(8))}–${Number(e.endDate.slice(8))}`;
+    const end = addDays(s, daysBetween(e.where.slice(4), e.endDate));
+    if (s.slice(0, 7) < m) return `↳${Number(end.slice(8))}`;
+    return `${Number(s.slice(8))}–${Number(end.slice(8))}`;
   };
 </script>
 
@@ -81,11 +90,11 @@
           <span class="name">{monthLabel(m).split(' ')[0]}</span>
           {#if info.items.length}
             <ul>
-              {#each info.items.slice(0, SHOW) as e (e.id)}
+              {#each info.items.slice(0, SHOW) as { e, d } (e.id)}
                 <li class="{e.type} {e.state ?? ''}">
-                  <span class="d">{dayNum(e, m)}</span>
+                  <span class="d">{dayNum(e, d, m)}</span>
                   <span class="g">{glyphFor(e)}</span>
-                  <span class="t">{e.priority ? '* ' : ''}{e.text}</span>
+                  <span class="t">{e.priority ? '* ' : ''}{e.text}{#if repeats(e)}<span class="rep">&nbsp;↻</span>{/if}</span>
                 </li>
               {/each}
             </ul>
@@ -136,6 +145,7 @@
   .note .t { color: var(--ink-soft); }
   .done .t, .cancelled .t { color: var(--ink-muted); }
   .cancelled .t { text-decoration: line-through; }
+  .rep { color: var(--ink-muted); font-size: 0.72rem; }
   .more, .tasks { font-family: var(--font-mono); font-size: 0.66rem; color: var(--ink-muted); }
   .tasks { margin-top: auto; }
 

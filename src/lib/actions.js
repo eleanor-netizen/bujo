@@ -5,6 +5,7 @@
 import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, monthWhere, isDayWhere, dateOfWhere } from './db.js';
 import { addDays, addMonths, shortLabel, daysBetween, rangeLabel } from './dates.js';
 import { placeLabel } from './places.js';
+import { extractRepeat, repeats, REPEAT_LABELS } from './spans.js';
 import { withUndo } from './undo.svelte.js';
 import { showToast } from './toast.svelte.js';
 
@@ -12,28 +13,55 @@ const short = (text) => (text.length > 28 ? text.slice(0, 27) + '…' : text);
 
 export async function add(fields, { label = null } = {}) {
   const id = newId();
+  // On the calendar, a repeat word at the end ("… yearly") makes it repeat.
+  if (fields.where.startsWith('cal:') && fields.type !== 'task' && !fields.repeat) {
+    const r = extractRepeat(fields.text);
+    if (r.repeat) {
+      fields = { ...fields, text: r.text, repeat: r.repeat };
+      label = label || `Added, repeating ${REPEAT_LABELS[r.repeat]}`;
+    }
+  }
   await withUndo(label || `Added “${short(fields.text)}”`, [id], () => addEntry({ ...fields, id }), { silent: !label });
   return id;
 }
 
 /**
- * Save an edit. For calendar entries, `endDate` can also be set (a day
- * after the start makes it a multi-day entry; empty makes it one day again).
+ * Save an edit. For calendar entries, `cal` can also carry:
+ *   endDate: a day after the start makes it multi-day; empty makes it one day
+ *   repeat:  'weekly' | 'monthly' | 'yearly', or '' for no repeat
  */
-export function editText(entry, text, endDate = undefined) {
+export function editText(entry, text, cal = undefined) {
   const clean = text.trim();
   const changes = {};
+  const notes = [];
   if (clean && clean !== entry.text) changes.text = clean;
-  if (endDate !== undefined && entry.where.startsWith('cal:')) {
+  if (cal && entry.where.startsWith('cal:')) {
     const start = dateOfWhere(entry.where);
-    const end = endDate && endDate > start ? endDate : null;
-    if (end !== (entry.endDate ?? null)) changes.endDate = end;
+    const end = cal.endDate && cal.endDate > start ? cal.endDate : null;
+    if (end !== (entry.endDate ?? null)) {
+      changes.endDate = end;
+      notes.push(end ? `runs ${rangeLabel(start, end)}` : 'now a single day');
+    }
+    const repeat = cal.repeat && entry.type !== 'task' ? cal.repeat : null;
+    if (repeat !== (entry.repeat ?? null)) {
+      changes.repeat = repeat;
+      changes.repeatUntil = null;
+      notes.push(repeat ? `repeats ${REPEAT_LABELS[repeat]}` : 'no longer repeats');
+    }
   }
   if (!Object.keys(changes).length) return;
-  const label = 'endDate' in changes
-    ? (changes.endDate ? `Runs ${rangeLabel(dateOfWhere(entry.where), changes.endDate)}` : 'Now a single day')
-    : 'Edited';
-  return withUndo(label, [entry.id], () => updateEntry(entry.id, changes, 'edited'), { silent: !('endDate' in changes) });
+  const label = notes.length ? notes.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'Edited';
+  return withUndo(label, [entry.id], () => updateEntry(entry.id, changes, 'edited'), { silent: !notes.length });
+}
+
+/**
+ * Delete a repeating entry from one occurrence onward: earlier ones stay.
+ * (From its very first date, that's the same as deleting it.)
+ */
+export function stopRepeating(entry, fromDate) {
+  if (fromDate <= dateOfWhere(entry.where)) return remove(entry);
+  return withUndo(`Stopped repeating from ${shortLabel(fromDate)}`, [entry.id], () =>
+    updateEntry(entry.id, { repeatUntil: addDays(fromDate, -1) }, 'stopped repeating'));
 }
 
 /** Tick a task done, or untick it. */
@@ -108,7 +136,8 @@ export function toggleIdea(entry) {
 // ─── Drag and drop ───────────────────────────────────────────────────────
 
 /** Can this entry be picked up? Migrated/scheduled originals are history, so they stay put. */
-export const canDrag = (entry) => !(entry.type === 'task' && (entry.state === 'migrated' || entry.state === 'scheduled'));
+// Repeating entries stay put too: dragging one occurrence would move the whole series.
+export const canDrag = (entry) => !(entry.type === 'task' && (entry.state === 'migrated' || entry.state === 'scheduled')) && !repeats(entry);
 
 /**
  * Work out an `order` number that puts an entry just before `beforeId`

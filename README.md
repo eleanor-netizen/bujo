@@ -58,6 +58,16 @@ accounts and no server.
   covers ("day 3 of 5" in the day log, "↳" on the month page), and moving
   it keeps its length.
 
+- **Repeating events:** a calendar line can repeat every week, month or
+  year. End it with a repeat word (`12 Mum's birthday yearly`, `1 Rent due
+  monthly`, `Yoga 6pm weekly`), or double-click it / press `r` and pick from
+  "repeats". It's one entry shown on each matching date, so editing it
+  changes every occurrence. Deleting one asks: stop from this date on (the
+  earlier ones stay), or delete every one. Only events and notes repeat, not
+  tasks. A date like the 31st falls on the last day of shorter months. The
+  year grid and future log show yearly repeats every year, but weekly and
+  monthly ones only in the month they start, to keep those pages calm.
+
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.
 
@@ -110,7 +120,7 @@ src/
     selection.svelte.js  which entry is selected + the keys that act on it
     queries.js         database lookups shared by several screens
     places.js          describing where an entry lives ("Thu 3 Dec", "December 2026")
-    spans.js           multi-day calendar entries: which days they cover
+    spans.js           multi-day and repeating calendar entries: which days they land on
     dropzone.js        makes a whole area accept dropped entries
     search.js          search matching, filters and highlighting
     parse.js           the - o * ! prefixes and the bullet symbols

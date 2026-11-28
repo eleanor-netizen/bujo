@@ -4,12 +4,14 @@
 
 import { app } from './app.svelte.js';
 import * as act from './actions.js';
+import { repeats } from './spans.js';
 
 export class EntrySelection {
   selectedId = $state(null);
   editingId = $state(null);
   editFocus = $state('text'); // 'text', or 'end' to start editing in the "until" date box
   schedulingId = $state(null);
+  deletingId = $state(null); // a repeating entry asking "from here on, or every one?"
 
   /**
    * getRows: returns every visible entry in on-screen order.
@@ -33,7 +35,7 @@ export class EntrySelection {
   }
 
   clear() {
-    this.selectedId = this.editingId = this.schedulingId = null;
+    this.selectedId = this.editingId = this.schedulingId = this.deletingId = null;
   }
 
   move(step) {
@@ -59,6 +61,8 @@ export class EntrySelection {
       editing: entry.id === this.editingId,
       editFocus: this.editFocus,
       scheduling: entry.id === this.schedulingId,
+      deleting: entry.id === this.deletingId,
+      onstopdelete: () => (this.deletingId = null),
       onselect: () => (this.selectedId = entry.id),
       onedit: () => { this.selectedId = entry.id; this.editFocus = 'text'; this.editingId = entry.id; },
       onschedule: () => { this.selectedId = entry.id; this.schedulingId = entry.id; },
@@ -91,7 +95,10 @@ export class EntrySelection {
       case 'r': // set how long a calendar entry runs
         if (!entry.where.startsWith('cal:')) return false;
         e.preventDefault(); this.editFocus = 'end'; this.editingId = entry.id; break;
-      case 'Delete': case 'Backspace': e.preventDefault(); this.selectNeighbour(); act.remove(entry); break;
+      case 'Delete': case 'Backspace':
+        e.preventDefault();
+        if (repeats(entry)) { this.deletingId = entry.id; break; } // ask first: see EntryRow
+        this.selectNeighbour(); act.remove(entry); break;
       default: return false;
     }
     return true;

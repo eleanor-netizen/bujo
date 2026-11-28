@@ -1,8 +1,10 @@
 <!--
   One line in a log: signifier · bullet · text · a small note on the right.
   Click the bullet to tick a task done. Double-click the text to edit it.
-  Calendar entries also get an "until" date while editing, to make them
-  run over several days (press r to jump straight to it).
+  Calendar entries also get "until" (run over several days) and "repeats"
+  (every week / month / year) while editing; press r to jump straight there.
+  Deleting a repeating entry asks whether to stop from this date or delete
+  every occurrence.
   Hovering (or selecting with the keyboard) shows small action buttons.
   Drag a row by grabbing it anywhere to move it (see DropList.svelte).
   `compact` is the smaller version used in the Week view.
@@ -10,7 +12,8 @@
 <script>
   import { untrack } from 'svelte';
   import { glyphFor } from '../lib/parse.js';
-  import { addDays } from '../lib/dates.js';
+  import { addDays, shortLabel } from '../lib/dates.js';
+  import { repeats } from '../lib/spans.js';
   import { placeLabel } from '../lib/places.js';
   import { app } from '../lib/app.svelte.js';
   import * as act from '../lib/actions.js';
@@ -20,6 +23,9 @@
     selected = false,
     editing = false,
     editFocus = 'text', // 'end' starts editing in the "until" box
+    deleting = false, // showing the "delete which?" choice for a repeating entry
+    onDate = null, // the date this row is being shown on (for repeating entries)
+    onstopdelete,
     scheduling = false,
     showOrigin = false, // for "still open from earlier": show which day it came from
     compact = false, // smaller rows for the Week view: no action buttons or side notes
@@ -35,6 +41,7 @@
 
   let draft = $state('');
   let draftEnd = $state('');
+  let draftRepeat = $state('');
   let endBox = $state();
   const isCal = $derived(entry.where.startsWith('cal:'));
   const start = $derived(entry.where.slice(entry.where.indexOf(':') + 1));
@@ -49,6 +56,7 @@
     if (editing) {
       draft = untrack(() => entry.text);
       draftEnd = untrack(() => entry.endDate ?? '');
+      draftRepeat = untrack(() => entry.repeat ?? '');
       const target = untrack(() => editFocus) === 'end' ? 'end' : 'text';
       queueMicrotask(() => (target === 'end' ? endBox : editBox)?.focus());
     }
@@ -87,7 +95,7 @@
   );
 
   function finishEdit(save) {
-    if (save) act.editText(entry, draft, isCal ? draftEnd : undefined);
+    if (save) act.editText(entry, draft, isCal ? { endDate: draftEnd, repeat: draftRepeat } : undefined);
     onstopedit?.();
   }
 
@@ -118,6 +126,27 @@
     e.dataTransfer.setData('application/x-bujo-entry', entry.id);
     e.dataTransfer.effectAllowed = 'move';
     dragging = true;
+  }
+
+  // Deleting: a repeating entry asks first (from here on, or every one).
+  const isRepeating = $derived(repeats(entry));
+  function askDelete() {
+    if (isRepeating) deletingRequested = true;
+    else act.remove(entry);
+  }
+  let deletingRequested = $state(false);
+  const showDeleteChoice = $derived(deleting || deletingRequested);
+  function closeDelete() {
+    deletingRequested = false;
+    onstopdelete?.();
+  }
+  function deleteFromHere() {
+    act.stopRepeating(entry, onDate ?? entry.where.slice(4));
+    closeDelete();
+  }
+  function deleteAll() {
+    act.remove(entry);
+    closeDelete();
   }
 
   // Buttons inside the row shouldn't also count as "select this row".
@@ -155,13 +184,31 @@
           until
           <input type="date" bind:this={endBox} bind:value={draftEnd} min={start} onkeydown={editKeys} aria-label="Runs until (leave empty for one day)" />
         </label>
+        <label class="until">
+          repeats
+          <select bind:value={draftRepeat} onkeydown={editKeys} disabled={entry.type === 'task'} title={entry.type === 'task' ? 'Only events and notes can repeat' : ''} aria-label="Repeats">
+            <option value="">never</option>
+            <option value="weekly">every week</option>
+            <option value="monthly">every month</option>
+            <option value="yearly">every year</option>
+          </select>
+        </label>
       {/if}
     </span>
   {:else}
     <span class="text" ondblclick={() => onedit?.()}>{entry.text}</span>
   {/if}
 
-  {#if scheduling}
+  {#if showDeleteChoice}
+    <span class="schedule" onclick={(e) => e.stopPropagation()}>
+      <span class="ask">delete</span>
+      {#if onDate && onDate > start}
+        <button class="btn primary" onclick={deleteFromHere} title="Keep the earlier ones">from {shortLabel(onDate)} on</button>
+      {/if}
+      <button class="btn" onclick={deleteAll}>every one</button>
+      <button class="btn" onclick={closeDelete}>cancel</button>
+    </span>
+  {:else if scheduling}
     <span class="schedule" onclick={(e) => e.stopPropagation()}>
       <input type="date" bind:this={dateBox} bind:value={scheduleDate} onkeydown={scheduleKeys} aria-label="Schedule for" />
       <button class="btn primary" onclick={confirmSchedule}>schedule</button>
@@ -171,7 +218,7 @@
     <span class="extra">{extra}</span>
   {/if}
 
-  {#if !editing && !scheduling && !compact}
+  {#if !editing && !scheduling && !showDeleteChoice && !compact}
     <span class="actions">
       {#if isOpenTask}
         <button class="btn" title="Migrate forward a day (>)" onclick={stop(() => act.migrate(entry, app.today))}>&gt;</button>
@@ -183,7 +230,7 @@
       {#if isTask && (entry.state === 'open' || entry.state === 'cancelled')}
         <button class="btn" title="Cancel / restore (c)" onclick={stop(() => act.toggleCancel(entry))}>{entry.state === 'cancelled' ? 'restore' : 'cancel'}</button>
       {/if}
-      <button class="btn" title="Delete (Delete key)" onclick={stop(() => act.remove(entry))}>delete</button>
+      <button class="btn" title="Delete (Delete key)" onclick={stop(askDelete)}>delete</button>
     </span>
   {/if}
 </li>
@@ -248,6 +295,16 @@
 
   .editwrap { display: flex; gap: 8px; align-items: center; min-width: 0; flex-wrap: wrap; }
   .until { display: flex; gap: 4px; align-items: center; font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); }
+  .ask { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); }
+  .until select {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 1px 2px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+  }
   .until input {
     font-family: var(--font-mono);
     font-size: 0.72rem;

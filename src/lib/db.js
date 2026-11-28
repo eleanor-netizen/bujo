@@ -31,6 +31,8 @@
 //   movedTo:   { id, where } if this one was migrated/scheduled onward
 //   endDate:   "2026-12-07" for a multi-day calendar entry (it runs from the
 //              date in `where` up to and including this day), otherwise null
+//   repeat:    "weekly" | "monthly" | "yearly" for a repeating calendar entry
+//   repeatUntil: the last date a repeat may start, or null (see spans.js)
 //   history:   [{ at, action, from?, to? }]  a small log of what happened
 //   createdAt, updatedAt: timestamps (milliseconds)
 // }
@@ -59,6 +61,12 @@ db.version(2).stores({
   entries: 'id, where, [state+where], updatedAt, endDate',
 });
 
+// Version 3 adds a lookup for repeating entries (birthdays and so on), which
+// can start years before the month you're looking at.
+db.version(3).stores({
+  entries: 'id, where, [state+where], updatedAt, endDate, repeat',
+});
+
 // ─── Small helpers for the `where` strings ────────────────────────────────
 
 export const dayWhere = (dateKey) => `day:${dateKey}`;
@@ -85,7 +93,7 @@ export function setSetting(key, value) {
 // ─── Creating and changing entries ────────────────────────────────────────
 
 /** Build a new entry object (doesn't save it). */
-export function makeEntry({ id = newId(), type = 'task', text, priority = false, idea = false, where, order, endDate = null }) {
+export function makeEntry({ id = newId(), type = 'task', text, priority = false, idea = false, where, order, endDate = null, repeat = null }) {
   const now = Date.now();
   return {
     id,
@@ -99,6 +107,8 @@ export function makeEntry({ id = newId(), type = 'task', text, priority = false,
     movedFrom: null,
     movedTo: null,
     endDate: where.startsWith('cal:') ? endDate : null,
+    repeat: where.startsWith('cal:') && type !== 'task' ? repeat : null,
+    repeatUntil: null,
     history: [{ at: now, action: 'created', to: where }],
     createdAt: now,
     updatedAt: now,

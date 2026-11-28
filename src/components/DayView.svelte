@@ -19,7 +19,7 @@
   import { addDays, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
   import { openBefore, calendarBetween } from '../lib/queries.js';
-  import { covers, isMultiDay, spanLabel, dayOfSpan } from '../lib/spans.js';
+  import { covers, calendarNote } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import DropList from './DropList.svelte';
   import NewEntry from './NewEntry.svelte';
@@ -49,7 +49,7 @@
     const sub = liveQuery(async () => (await calendarBetween(d, d)).filter((e) => covers(e, d))).subscribe((v) => (calendar = v));
     return () => sub.unsubscribe();
   });
-  const calNote = (e) => (isMultiDay(e) ? `${spanLabel(e)} · ${dayOfSpan(e, app.viewDate)}` : null);
+  const calNote = (e) => calendarNote(e, app.viewDate);
 
   $effect(() => {
     if (!isToday) {
@@ -119,7 +119,7 @@
   {#if calendar.length}
     <div class="group">
       <h2 class="label hl">From the calendar</h2>
-      <DropList entries={calendar} selection={sel} noteFor={calNote} />
+      <DropList entries={calendar} selection={sel} noteFor={calNote} onDate={app.viewDate} />
     </div>
   {/if}
 

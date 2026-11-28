@@ -89,7 +89,7 @@
               <span class="glyph">{r.glyph}</span>
               <span class="text">{#each r.parts as p}{#if p.match}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span>
               <span class="where">
-                {placeLabel(r.entry.where, app.today, r.entry.endDate)}{#if r.entry.movedFrom}<span class="from">&nbsp;· from {placeLabel(r.entry.movedFrom.where, app.today)}</span>{/if}
+                {placeLabel(r.entry.where, app.today, r.entry.endDate)}{#if r.entry.repeat}&nbsp;↻{/if}{#if r.entry.movedFrom}<span class="from">&nbsp;· from {placeLabel(r.entry.movedFrom.where, app.today)}</span>{/if}
               </span>
             </button>
           </li>

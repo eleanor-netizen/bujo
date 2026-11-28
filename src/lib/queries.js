@@ -1,6 +1,7 @@
 // Database questions asked by more than one screen.
 
 import { db, dayWhere } from './db.js';
+import { REPEATS } from './spans.js';
 
 /**
  * "Still open from earlier": every open task on a day page dated before
@@ -15,14 +16,22 @@ export async function openBefore(today) {
 /**
  * Every calendar entry that touches the dates `from`..`to` (both included):
  * ones that start in that range, plus multi-day ones that started earlier
- * and are still running. Sorted by start date.
+ * and are still running, plus repeating ones that began earlier. Sorted
+ * by their order on the page (the views pick out which dates each covers).
  */
 export async function calendarBetween(from, to) {
   const starting = await db.entries.where('where').between(`cal:${from}`, `cal:${to}`, true, true).toArray();
   const running = await db.entries.where('endDate').aboveOrEqual(from).toArray();
-  const ids = new Set(starting.map((e) => e.id));
-  const earlier = running.filter((e) => !ids.has(e.id) && e.where.startsWith('cal:') && e.where < `cal:${from}`);
-  return [...earlier, ...starting].sort((a, b) => a.where.localeCompare(b.where) || a.order - b.order);
+  // Repeating entries that began any time before the end of the range.
+  // (The views then check which dates each one actually lands on.)
+  const repeating = await db.entries.where('repeat').anyOf(REPEATS).toArray();
+  const seen = new Set(starting.map((e) => e.id));
+  const earlier = [...running, ...repeating].filter((e) => {
+    if (seen.has(e.id) || !e.where.startsWith('cal:') || e.where >= `cal:${from}`) return false;
+    seen.add(e.id);
+    return true;
+  });
+  return [...earlier, ...starting].sort((a, b) => a.order - b.order);
 }
 
 /** All entries whose page is between two `where` strings (both included), in page order. */

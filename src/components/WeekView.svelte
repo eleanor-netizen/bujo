@@ -14,7 +14,7 @@
   import { addDays, weekDays, weekNumber, weekRangeLabel, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
   import { entriesBetween, calendarBetween } from '../lib/queries.js';
-  import { covers, isMultiDay, dayOfSpan } from '../lib/spans.js';
+  import { covers, calendarNote } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import DropList from './DropList.svelte';
   import NewEntry from './NewEntry.svelte';
@@ -98,7 +98,7 @@
           <span class="num" class:hl={d === app.today}>{name.num}</span> {name.short}
         </button>
         {#if byDay[d].cal.length}
-          <DropList entries={byDay[d].cal} selection={sel} compact={true} noteFor={(e) => (isMultiDay(e) ? dayOfSpan(e, d).replace('day ', '').replace(' of ', '/') : null)} />
+          <DropList entries={byDay[d].cal} selection={sel} compact={true} noteFor={(e) => calendarNote(e, d, { short: true })} onDate={d} />
         {/if}
         <div class="fill">
           <DropList entries={byDay[d].log} where={dayWhere(d)} selection={sel} compact={true} />
