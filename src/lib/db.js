@@ -33,6 +33,7 @@
 //              date in `where` up to and including this day), otherwise null
 //   repeat:    "weekly" | "monthly" | "yearly" for a repeating calendar entry
 //   repeatUntil: the last date a repeat may start, or null (see spans.js)
+//   special:   true to show it in blue, like a birthday (e.g. Easter)
 //   history:   [{ at, action, from?, to? }]  a small log of what happened
 //   createdAt, updatedAt: timestamps (milliseconds)
 // }
@@ -109,6 +110,7 @@ export function makeEntry({ id = newId(), type = 'task', text, priority = false,
     endDate: where.startsWith('cal:') ? endDate : null,
     repeat: where.startsWith('cal:') && type !== 'task' ? repeat : null,
     repeatUntil: null,
+    special: false,
     history: [{ at: now, action: 'created', to: where }],
     createdAt: now,
     updatedAt: now,

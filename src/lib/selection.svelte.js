@@ -88,6 +88,7 @@ export class EntrySelection {
       case '<': if (entry.type === 'task' && entry.state === 'open') this.schedulingId = entry.id; break;
       case '*': act.togglePriority(entry); break;
       case '!': act.toggleIdea(entry); break;
+      case 'h': act.toggleSpecial(entry); break; // h for holiday: show it in blue
       case '.': act.changeType(entry, 'task'); break;
       case 'o': act.changeType(entry, 'event'); break;
       case '-': act.changeType(entry, 'note'); break;

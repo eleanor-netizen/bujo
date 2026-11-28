@@ -35,6 +35,7 @@
       ['>', 'Migrate forward a day'],
       ['<', 'Schedule for a date'],
       ['*  !', 'Toggle priority / idea'],
+      ['h', 'Special day: show it in blue (holidays)'],
       ['.  o  -', 'Make it a task / event / note'],
       ['Enter', 'Edit the text'],
       ['r', 'Calendar line: how many days it runs, and repeats'],

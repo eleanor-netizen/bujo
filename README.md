@@ -68,7 +68,10 @@ accounts and no server.
   year grid and future log show yearly repeats every year, but weekly and
   monthly ones only in the month they start, to keep those pages calm.
   Anything that repeats every year (birthdays, anniversaries, holidays) is
-  shown in blue everywhere. The color is `--ink-special` in `src/styles.css`.
+  shown in blue everywhere. For holidays whose date moves (Easter,
+  Thanksgiving), mark the entry as a special day: select it and press `h`,
+  or tick "blue" when editing a calendar line. The color is `--ink-special`
+  in `src/styles.css`.
 
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.

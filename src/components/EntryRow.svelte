@@ -13,7 +13,7 @@
   import { untrack } from 'svelte';
   import { glyphFor } from '../lib/parse.js';
   import { addDays, shortLabel } from '../lib/dates.js';
-  import { repeats, isYearly } from '../lib/spans.js';
+  import { repeats, isSpecial } from '../lib/spans.js';
   import { placeLabel } from '../lib/places.js';
   import { app } from '../lib/app.svelte.js';
   import * as act from '../lib/actions.js';
@@ -42,6 +42,7 @@
   let draft = $state('');
   let draftEnd = $state('');
   let draftRepeat = $state('');
+  let draftSpecial = $state(false);
   let endBox = $state();
   const isCal = $derived(entry.where.startsWith('cal:'));
   const start = $derived(entry.where.slice(entry.where.indexOf(':') + 1));
@@ -57,6 +58,7 @@
       draft = untrack(() => entry.text);
       draftEnd = untrack(() => entry.endDate ?? '');
       draftRepeat = untrack(() => entry.repeat ?? '');
+      draftSpecial = untrack(() => !!entry.special);
       const target = untrack(() => editFocus) === 'end' ? 'end' : 'text';
       queueMicrotask(() => (target === 'end' ? endBox : editBox)?.focus());
     }
@@ -95,7 +97,7 @@
   );
 
   function finishEdit(save) {
-    if (save) act.editText(entry, draft, isCal ? { endDate: draftEnd, repeat: draftRepeat } : undefined);
+    if (save) act.editText(entry, draft, isCal ? { endDate: draftEnd, repeat: draftRepeat, special: draftSpecial } : undefined);
     onstopedit?.();
   }
 
@@ -158,7 +160,7 @@
   bind:this={rowEl}
   data-id={entry.id}
   class="row {entry.type} {entry.state ?? ''}"
-  class:yearly={isYearly(entry)}
+  class:special={isSpecial(entry)}
   class:selected
   class:compact
   class:dragging
@@ -193,6 +195,10 @@
             <option value="monthly">every month</option>
             <option value="yearly">every year</option>
           </select>
+        </label>
+        <label class="until" title="Show it in blue, like a birthday (h)">
+          <input type="checkbox" bind:checked={draftSpecial} onkeydown={editKeys} />
+          blue
         </label>
       {/if}
     </span>
@@ -290,7 +296,7 @@
 
   .text { min-width: 0; overflow-wrap: anywhere; padding: 4px 0; }
   .note .text { color: var(--ink-soft); }
-  .yearly .text, .yearly .bullet { color: var(--ink-special); } /* birthdays and holidays in blue */
+  .special .text, .special .bullet { color: var(--ink-special); } /* birthdays and holidays in blue */
   .done .text, .migrated .text, .scheduled .text,
   .migrated .bullet, .scheduled .bullet { color: var(--ink-muted); }
   .cancelled .text { text-decoration: line-through; color: var(--ink-muted); }

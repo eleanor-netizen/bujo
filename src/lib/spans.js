@@ -79,6 +79,12 @@ export function dayOfSpan(entry, dateKey) {
 /** Birthdays, anniversaries, holidays: anything that comes round every year (shown in blue). */
 export const isYearly = (entry) => repeats(entry) && entry.repeat === 'yearly';
 
+/**
+ * Shown in blue: anything that repeats every year, plus anything you've
+ * marked as a special day (for holidays whose date moves, like Easter).
+ */
+export const isSpecial = (entry) => !!entry.special || isYearly(entry);
+
 /** "↻ every year", or null. */
 export const repeatLabel = (entry) => (repeats(entry) ? `↻ ${REPEAT_LABELS[entry.repeat]}` : null);
 

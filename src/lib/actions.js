@@ -5,7 +5,7 @@
 import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, monthWhere, isDayWhere, dateOfWhere } from './db.js';
 import { addDays, addMonths, shortLabel, daysBetween, rangeLabel } from './dates.js';
 import { placeLabel } from './places.js';
-import { extractRepeat, repeats, REPEAT_LABELS } from './spans.js';
+import { extractRepeat, repeats, isYearly, REPEAT_LABELS } from './spans.js';
 import { withUndo } from './undo.svelte.js';
 import { showToast } from './toast.svelte.js';
 
@@ -35,6 +35,10 @@ export function editText(entry, text, cal = undefined) {
   const changes = {};
   const notes = [];
   if (clean && clean !== entry.text) changes.text = clean;
+  if (cal && cal.special !== undefined && !!cal.special !== !!entry.special) {
+    changes.special = !!cal.special;
+    notes.push(cal.special ? 'marked as a special day' : 'no longer a special day');
+  }
   if (cal && entry.where.startsWith('cal:')) {
     const start = dateOfWhere(entry.where);
     const end = cal.endDate && cal.endDate > start ? cal.endDate : null;
@@ -127,6 +131,16 @@ export function changeType(entry, type) {
 
 export function togglePriority(entry) {
   return withUndo('Priority', [entry.id], () => updateEntry(entry.id, { priority: !entry.priority }), { silent: true });
+}
+
+/** Mark or unmark an entry as a special day (shown in blue). */
+export function toggleSpecial(entry) {
+  if (isYearly(entry) && !entry.special) {
+    showToast('Yearly repeats are always blue');
+    return;
+  }
+  return withUndo(entry.special ? 'No longer a special day' : 'Marked as a special day', [entry.id], () =>
+    updateEntry(entry.id, { special: !entry.special }));
 }
 
 export function toggleIdea(entry) {
