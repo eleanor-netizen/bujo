@@ -8,6 +8,7 @@ import * as act from './actions.js';
 export class EntrySelection {
   selectedId = $state(null);
   editingId = $state(null);
+  editFocus = $state('text'); // 'text', or 'end' to start editing in the "until" date box
   schedulingId = $state(null);
 
   /**
@@ -21,8 +22,14 @@ export class EntrySelection {
     this.leaves = leaves;
   }
 
+  /** The rows, without repeats (a multi-day entry can appear on several days). */
+  rows() {
+    const seen = new Set();
+    return this.getRows().filter((e) => !seen.has(e.id) && seen.add(e.id));
+  }
+
   get selected() {
-    return this.getRows().find((e) => e.id === this.selectedId) ?? null;
+    return this.rows().find((e) => e.id === this.selectedId) ?? null;
   }
 
   clear() {
@@ -30,7 +37,7 @@ export class EntrySelection {
   }
 
   move(step) {
-    const rows = this.getRows();
+    const rows = this.rows();
     if (!rows.length) return;
     const i = rows.findIndex((e) => e.id === this.selectedId);
     const next = i === -1 ? (step > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, i + step));
@@ -39,7 +46,7 @@ export class EntrySelection {
 
   /** Before something disappears from the list, move the selection to its neighbour. */
   selectNeighbour() {
-    const rows = this.getRows();
+    const rows = this.rows();
     const i = rows.findIndex((e) => e.id === this.selectedId);
     this.selectedId = (rows[i + 1] ?? rows[i - 1])?.id ?? null;
   }
@@ -50,10 +57,12 @@ export class EntrySelection {
       entry,
       selected: entry.id === this.selectedId,
       editing: entry.id === this.editingId,
+      editFocus: this.editFocus,
       scheduling: entry.id === this.schedulingId,
       onselect: () => (this.selectedId = entry.id),
-      onedit: () => { this.selectedId = entry.id; this.editingId = entry.id; },
+      onedit: () => { this.selectedId = entry.id; this.editFocus = 'text'; this.editingId = entry.id; },
       onschedule: () => { this.selectedId = entry.id; this.schedulingId = entry.id; },
+      onrange: () => { this.selectedId = entry.id; this.editFocus = 'end'; this.editingId = entry.id; },
       onstopedit: () => (this.editingId = null),
       onstopschedule: () => (this.schedulingId = null),
     };
@@ -78,7 +87,10 @@ export class EntrySelection {
       case '.': act.changeType(entry, 'task'); break;
       case 'o': act.changeType(entry, 'event'); break;
       case '-': act.changeType(entry, 'note'); break;
-      case 'Enter': e.preventDefault(); this.editingId = entry.id; break;
+      case 'Enter': e.preventDefault(); this.editFocus = 'text'; this.editingId = entry.id; break;
+      case 'r': // set how long a calendar entry runs
+        if (!entry.where.startsWith('cal:')) return false;
+        e.preventDefault(); this.editFocus = 'end'; this.editingId = entry.id; break;
       case 'Delete': case 'Backspace': e.preventDefault(); this.selectNeighbour(); act.remove(entry); break;
       default: return false;
     }

@@ -9,11 +9,12 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { calWhere, monthWhere, dateOfWhere } from '../lib/db.js';
+  import { monthWhere } from '../lib/db.js';
   import { monthLabel } from '../lib/dates.js';
   import { glyphFor } from '../lib/parse.js';
   import { app, isTyping, overlayOpen, openMonth } from '../lib/app.svelte.js';
-  import { entriesBetween } from '../lib/queries.js';
+  import { entriesBetween, calendarBetween } from '../lib/queries.js';
+  import { isMultiDay, startOf } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import PageHeader from './PageHeader.svelte';
   import FutureLog from './FutureLog.svelte';
@@ -28,14 +29,15 @@
 
   $effect(() => {
     const y = year;
-    const a = liveQuery(() => entriesBetween(calWhere(`${y}-01-01`), calWhere(`${y}-12-31`))).subscribe((v) => (dated = v));
+    const a = liveQuery(() => calendarBetween(`${y}-01-01`, `${y}-12-31`)).subscribe((v) => (dated = v));
     const b = liveQuery(() => entriesBetween(monthWhere(`${y}-01`), monthWhere(`${y}-12`))).subscribe((v) => (monthTasks = v));
     return () => { a.unsubscribe(); b.unsubscribe(); };
   });
 
   const SHOW = 7; // dates listed per month before "+ N more"
   const byMonth = $derived(Object.fromEntries(months.map((m) => {
-    const items = dated.filter((e) => e.where.startsWith(`cal:${m}-`));
+    // Calendar lines that start this month, or run into it from an earlier month.
+    const items = dated.filter((e) => startOf(e).slice(0, 7) === m || (isMultiDay(e) && startOf(e).slice(0, 7) < m && e.endDate.slice(0, 7) >= m));
     const open = monthTasks.filter((e) => e.where === monthWhere(m) && e.type === 'task' && e.state === 'open').length;
     return [m, { items, open }];
   })));
@@ -55,7 +57,13 @@
     sel.handleKey(e);
   }
 
-  const dayNum = (e) => Number(dateOfWhere(e.where).slice(8));
+  // "3", or "3–7" for a multi-day entry (or "↳ 2" if it started last month and ends on the 2nd).
+  const dayNum = (e, m) => {
+    const s = startOf(e);
+    if (!isMultiDay(e)) return String(Number(s.slice(8)));
+    if (s.slice(0, 7) < m) return `↳${Number(e.endDate.slice(8))}`;
+    return `${Number(s.slice(8))}–${Number(e.endDate.slice(8))}`;
+  };
 </script>
 
 <svelte:window {onkeydown} />
@@ -75,7 +83,7 @@
             <ul>
               {#each info.items.slice(0, SHOW) as e (e.id)}
                 <li class="{e.type} {e.state ?? ''}">
-                  <span class="d">{dayNum(e)}</span>
+                  <span class="d">{dayNum(e, m)}</span>
                   <span class="g">{glyphFor(e)}</span>
                   <span class="t">{e.priority ? '* ' : ''}{e.text}</span>
                 </li>
@@ -121,7 +129,7 @@
   .past .name { color: var(--ink-muted); }
 
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
-  li { display: grid; grid-template-columns: 20px 14px minmax(0, 1fr); align-items: baseline; font-size: 0.82rem; line-height: 1.35; }
+  li { display: grid; grid-template-columns: 34px 14px minmax(0, 1fr); align-items: baseline; font-size: 0.82rem; line-height: 1.35; }
   .d { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .g { font-family: var(--font-mono); font-size: 0.72rem; }
   .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

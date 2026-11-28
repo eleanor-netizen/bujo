@@ -17,7 +17,8 @@
   import { db, calWhere, monthWhere } from '../lib/db.js';
   import { addMonths, monthLabel, monthGrid, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen, openDay } from '../lib/app.svelte.js';
-  import { entriesBetween } from '../lib/queries.js';
+  import { calendarBetween } from '../lib/queries.js';
+  import { covers, isMultiDay, spanLabel, startOf } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import { dropZone } from '../lib/dropzone.js';
   import DropList from './DropList.svelte';
@@ -36,7 +37,7 @@
 
   $effect(() => {
     const [first, last] = [dates[0], dates.at(-1)];
-    const sub = liveQuery(() => entriesBetween(calWhere(first), calWhere(last))).subscribe((v) => (calEntries = v));
+    const sub = liveQuery(() => calendarBetween(first, last)).subscribe((v) => (calEntries = v));
     return () => sub.unsubscribe();
   });
 
@@ -46,7 +47,10 @@
     return () => sub.unsubscribe();
   });
 
+  // For each date: the entries that start on it, and multi-day ones still running from an earlier date.
   const byDate = $derived(Object.fromEntries(dates.map((d) => [d, calEntries.filter((e) => e.where === calWhere(d))])));
+  const runningOn = $derived(Object.fromEntries(dates.map((d) => [d, calEntries.filter((e) => startOf(e) !== d && covers(e, d))])));
+  const calNote = (e) => spanLabel(e);
 
   // Which date line has its "add" box open (dates that already have entries
   // show the box only after you click +, to keep the page one line per date).
@@ -122,14 +126,18 @@
           </button>
           <span class="dow">{info.letter}</span>
           <div class="items">
+            {#each runningOn[d] as e (e.id)}
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+              <div class="running" onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e)}">↳ {e.text}</div>
+            {/each}
             {#if items.length}
-              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} />
+              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={calNote} />
             {/if}
-            {#if !items.length || addingTo === d}
+            {#if (!items.length && !runningOn[d].length) || addingTo === d}
               <NewEntry where={calWhere(d)} defaultType="event" compact={true} quiet={!items.length} placeholder="" autofocus={addingTo === d} onleave={() => (addingTo = null)} />
             {/if}
           </div>
-          {#if items.length && addingTo !== d}
+          {#if (items.length || runningOn[d].length) && addingTo !== d}
             <button class="plus" onclick={() => (addingTo = d)} title="Add another line for this date">+</button>
           {/if}
         </div>
@@ -182,6 +190,16 @@
   .today .num { color: var(--accent); font-weight: 500; }
   .dow { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); padding-top: 4px; }
   .items { min-width: 0; }
+  .running {
+    font-size: 0.82rem;
+    line-height: var(--line);
+    padding-left: 20px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+  }
 
   .plus {
     background: none;

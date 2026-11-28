@@ -10,10 +10,11 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { dayWhere, calWhere } from '../lib/db.js';
+  import { dayWhere } from '../lib/db.js';
   import { addDays, weekDays, weekNumber, weekRangeLabel, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
-  import { entriesBetween } from '../lib/queries.js';
+  import { entriesBetween, calendarBetween } from '../lib/queries.js';
+  import { covers, isMultiDay, dayOfSpan } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import DropList from './DropList.svelte';
   import NewEntry from './NewEntry.svelte';
@@ -35,7 +36,7 @@
 
   $effect(() => {
     const [first, last] = [days[0], days[6]];
-    const sub = liveQuery(() => entriesBetween(calWhere(first), calWhere(last))).subscribe((v) => (calEntries = v));
+    const sub = liveQuery(() => calendarBetween(first, last)).subscribe((v) => (calEntries = v));
     return () => sub.unsubscribe();
   });
 
@@ -43,7 +44,7 @@
   // Split the week's entries into one list per day.
   const byDay = $derived(
     Object.fromEntries(days.map((d) => [d, {
-      cal: calEntries.filter((e) => e.where === calWhere(d)),
+      cal: calEntries.filter((e) => covers(e, d)),
       log: dayEntries.filter((e) => e.where === dayWhere(d)),
     }]))
   );
@@ -97,7 +98,7 @@
           <span class="num" class:hl={d === app.today}>{name.num}</span> {name.short}
         </button>
         {#if byDay[d].cal.length}
-          <DropList entries={byDay[d].cal} selection={sel} compact={true} />
+          <DropList entries={byDay[d].cal} selection={sel} compact={true} noteFor={(e) => (isMultiDay(e) ? dayOfSpan(e, d).replace('day ', '').replace(' of ', '/') : null)} />
         {/if}
         <div class="fill">
           <DropList entries={byDay[d].log} where={dayWhere(d)} selection={sel} compact={true} />

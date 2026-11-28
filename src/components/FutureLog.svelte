@@ -4,6 +4,8 @@
   Type into a month to add to it:
     "12 Sam's birthday"  → goes on the 12th of that month's calendar
                            (a dated line starts as an event ○)
+    "3-7 Lisbon trip"    → a multi-day event, the 3rd to the 7th
+                           ("28-2 Ski week" runs into the next month)
     "Book summer trip"   → goes on that month's task list
 
   These are the very same entries the Month view shows, so when a month
@@ -12,7 +14,8 @@
 <script>
   import { liveQuery } from 'dexie';
   import { calWhere, monthWhere, dateOfWhere } from '../lib/db.js';
-  import { addMonths, monthLabel, monthGrid, shortLabel } from '../lib/dates.js';
+  import { addMonths, monthLabel, monthGrid, shortLabel, rangeLabel } from '../lib/dates.js';
+  import { spanLabel } from '../lib/spans.js';
   import { app, openMonth } from '../lib/app.svelte.js';
   import { entriesBetween } from '../lib/queries.js';
   import { parsePrefixes } from '../lib/parse.js';
@@ -50,24 +53,35 @@
   /** Spot a day number at the start ("12 Dentist", "3rd: Sam") and put it on the calendar. */
   function addTo(ym) {
     const daysInMonth = monthGrid(ym).flat().filter((d) => d.startsWith(ym)).length;
-    return (fields) => {
-      const m = fields.text.match(/^(\d{1,2})(?:st|nd|rd|th)?[.:,]?\s+(.+)$/i);
+    const pad = (n) => String(n).padStart(2, '0');
+    return async (fields) => {
+      // "12 …", "3rd: …", or a range "3-7 …" / "28–2 …"
+      const m = fields.text.match(/^(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?(?:st|nd|rd|th)?[.:,]?\s+(.+)$/i);
       const day = m ? Number(m[1]) : 0;
       if (day < 1 || day > daysInMonth) return act.add(fields);
 
-      const rest = parsePrefixes(m[2]);
-      const date = `${ym}-${String(day).padStart(2, '0')}`;
-      return act.add({
+      const rest = parsePrefixes(m[3]);
+      const date = `${ym}-${pad(day)}`;
+      let endDate = null;
+      if (m[2]) {
+        const endDay = Number(m[2]);
+        // An end day lower than the start means it runs into the next month.
+        const endMonth = endDay > day ? ym : addMonths(ym, 1);
+        endDate = `${endMonth}-${pad(endDay)}`;
+      }
+      const id = await act.add({
         type: rest.type ?? (fields.type === 'task' ? 'event' : fields.type),
         text: rest.text,
         priority: fields.priority || rest.priority,
         idea: fields.idea || rest.idea,
         where: calWhere(date),
-      }, { label: `Added to the calendar · ${shortLabel(date)}` });
+        endDate,
+      }, { label: `Added to the calendar · ${endDate ? rangeLabel(date, endDate) : shortLabel(date)}` });
+      return id;
     };
   }
 
-  const dayNote = (e) => shortLabel(dateOfWhere(e.where));
+  const dayNote = (e) => spanLabel(e) ?? shortLabel(dateOfWhere(e.where));
 </script>
 
 <div class="future">
@@ -82,7 +96,7 @@
       {#if byMonth[m].undated.length}
         <DropList entries={byMonth[m].undated} where={monthWhere(m)} selection={selection} />
       {/if}
-      <NewEntry where={monthWhere(m)} placeholder="add… or “12 Dentist” for the 12th" onadd={addTo(m)} />
+      <NewEntry where={monthWhere(m)} placeholder="add… or “12 Dentist”, “3-7 Trip”" onadd={addTo(m)} />
     </div>
   {/each}
   <button class="btn more" onclick={() => (count += 6)}>show 6 more months</button>

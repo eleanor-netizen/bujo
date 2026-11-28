@@ -37,6 +37,7 @@
       ['*  !', 'Toggle priority / idea'],
       ['.  o  -', 'Make it a task / event / note'],
       ['Enter', 'Edit the text'],
+      ['r', 'Calendar line: set how many days it runs'],
       ['Delete', 'Delete (you can undo)'],
     ]],
   ];

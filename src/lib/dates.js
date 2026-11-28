@@ -46,6 +46,24 @@ export function shortLabel(key) {
   return d.getFullYear() === new Date().getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
 
+/** Whole days from date key a to date key b (b later → positive). */
+export function daysBetween(a, b) {
+  return Math.round((fromKey(b) - fromKey(a)) / 86400000);
+}
+
+/**
+ * A short label for a date range: "3–7 Dec", "28 Feb – 2 Mar",
+ * adding the year if it isn't this year.
+ */
+export function rangeLabel(start, end) {
+  const a = fromKey(start);
+  const b = fromKey(end);
+  const mon = (d) => MONTHS[d.getMonth()].slice(0, 3);
+  const yr = b.getFullYear() === new Date().getFullYear() ? '' : ` ${b.getFullYear()}`;
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) return `${a.getDate()}–${b.getDate()} ${mon(b)}${yr}`;
+  return `${a.getDate()} ${mon(a)} – ${b.getDate()} ${mon(b)}${yr}`;
+}
+
 /** Milliseconds from now until the next local midnight. */
 export function msUntilMidnight() {
   const now = new Date();

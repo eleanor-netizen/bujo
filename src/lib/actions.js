@@ -3,7 +3,7 @@
 // they always behave the same way. Each one can be undone.
 
 import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, monthWhere, isDayWhere, dateOfWhere } from './db.js';
-import { addDays, addMonths, shortLabel } from './dates.js';
+import { addDays, addMonths, shortLabel, daysBetween, rangeLabel } from './dates.js';
 import { placeLabel } from './places.js';
 import { withUndo } from './undo.svelte.js';
 import { showToast } from './toast.svelte.js';
@@ -16,10 +16,24 @@ export async function add(fields, { label = null } = {}) {
   return id;
 }
 
-export function editText(entry, text) {
+/**
+ * Save an edit. For calendar entries, `endDate` can also be set (a day
+ * after the start makes it a multi-day entry; empty makes it one day again).
+ */
+export function editText(entry, text, endDate = undefined) {
   const clean = text.trim();
-  if (!clean || clean === entry.text) return;
-  return withUndo('Edited', [entry.id], () => updateEntry(entry.id, { text: clean }, 'edited'), { silent: true });
+  const changes = {};
+  if (clean && clean !== entry.text) changes.text = clean;
+  if (endDate !== undefined && entry.where.startsWith('cal:')) {
+    const start = dateOfWhere(entry.where);
+    const end = endDate && endDate > start ? endDate : null;
+    if (end !== (entry.endDate ?? null)) changes.endDate = end;
+  }
+  if (!Object.keys(changes).length) return;
+  const label = 'endDate' in changes
+    ? (changes.endDate ? `Runs ${rangeLabel(dateOfWhere(entry.where), changes.endDate)}` : 'Now a single day')
+    : 'Edited';
+  return withUndo(label, [entry.id], () => updateEntry(entry.id, changes, 'edited'), { silent: !('endDate' in changes) });
 }
 
 /** Tick a task done, or untick it. */
@@ -132,6 +146,14 @@ export async function drop(entry, toWhere, beforeId, siblings, today) {
     return withUndo('Reordered', [entry.id], () => moveEntry(entry.id, toWhere, order, entry.where), { silent: true });
   }
 
+  // A multi-day calendar entry keeps its length when moved to another date,
+  // and becomes an ordinary one-day entry if moved off the calendar.
+  const extra = {};
+  if (entry.endDate) {
+    const start = dateOfWhere(entry.where);
+    extra.endDate = toWhere.startsWith('cal:') ? addDays(dateOfWhere(toWhere), daysBetween(start, entry.endDate)) : null;
+  }
+
   const fromPastDay = isDayWhere(entry.where) && dateOfWhere(entry.where) < today;
   if (entry.type === 'task' && entry.state === 'open' && fromPastDay) {
     // Landing on a future day, future calendar date or future month counts as scheduling.
@@ -142,5 +164,5 @@ export async function drop(entry, toWhere, beforeId, siblings, today) {
       moveForward(entry.id, toWhere, kind, copyId, order));
   }
 
-  return withUndo(`Moved to ${toLabel}`, [entry.id], () => moveEntry(entry.id, toWhere, order, entry.where));
+  return withUndo(`Moved to ${toLabel}`, [entry.id], () => moveEntry(entry.id, toWhere, order, entry.where, extra));
 }

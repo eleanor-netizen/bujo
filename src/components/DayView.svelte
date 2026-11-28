@@ -15,10 +15,11 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { db, dayWhere, calWhere } from '../lib/db.js';
+  import { db, dayWhere } from '../lib/db.js';
   import { addDays, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
-  import { openBefore } from '../lib/queries.js';
+  import { openBefore, calendarBetween } from '../lib/queries.js';
+  import { covers, isMultiDay, spanLabel, dayOfSpan } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import DropList from './DropList.svelte';
   import NewEntry from './NewEntry.svelte';
@@ -42,11 +43,13 @@
     return () => sub.unsubscribe();
   });
 
+  // Calendar lines for this date, including multi-day ones that started earlier.
   $effect(() => {
-    const where = calWhere(app.viewDate);
-    const sub = liveQuery(() => db.entries.where('where').equals(where).sortBy('order')).subscribe((v) => (calendar = v));
+    const d = app.viewDate;
+    const sub = liveQuery(async () => (await calendarBetween(d, d)).filter((e) => covers(e, d))).subscribe((v) => (calendar = v));
     return () => sub.unsubscribe();
   });
+  const calNote = (e) => (isMultiDay(e) ? `${spanLabel(e)} · ${dayOfSpan(e, app.viewDate)}` : null);
 
   $effect(() => {
     if (!isToday) {
@@ -116,7 +119,7 @@
   {#if calendar.length}
     <div class="group">
       <h2 class="label hl">From the calendar</h2>
-      <DropList entries={calendar} selection={sel} />
+      <DropList entries={calendar} selection={sel} noteFor={calNote} />
     </div>
   {/if}
 

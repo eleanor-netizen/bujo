@@ -1,6 +1,8 @@
 <!--
   One line in a log: signifier · bullet · text · a small note on the right.
   Click the bullet to tick a task done. Double-click the text to edit it.
+  Calendar entries also get an "until" date while editing, to make them
+  run over several days (press r to jump straight to it).
   Hovering (or selecting with the keyboard) shows small action buttons.
   Drag a row by grabbing it anywhere to move it (see DropList.svelte).
   `compact` is the smaller version used in the Week view.
@@ -17,6 +19,7 @@
     entry,
     selected = false,
     editing = false,
+    editFocus = 'text', // 'end' starts editing in the "until" box
     scheduling = false,
     showOrigin = false, // for "still open from earlier": show which day it came from
     compact = false, // smaller rows for the Week view: no action buttons or side notes
@@ -25,11 +28,16 @@
     onselect,
     onedit,
     onschedule,
+    onrange,
     onstopedit,
     onstopschedule,
   } = $props();
 
   let draft = $state('');
+  let draftEnd = $state('');
+  let endBox = $state();
+  const isCal = $derived(entry.where.startsWith('cal:'));
+  const start = $derived(entry.where.slice(entry.where.indexOf(':') + 1));
   let scheduleDate = $state('');
   let editBox = $state();
   let dateBox = $state();
@@ -40,7 +48,9 @@
   $effect(() => {
     if (editing) {
       draft = untrack(() => entry.text);
-      queueMicrotask(() => editBox?.focus());
+      draftEnd = untrack(() => entry.endDate ?? '');
+      const target = untrack(() => editFocus) === 'end' ? 'end' : 'text';
+      queueMicrotask(() => (target === 'end' ? endBox : editBox)?.focus());
     }
   });
 
@@ -77,8 +87,13 @@
   );
 
   function finishEdit(save) {
-    if (save) act.editText(entry, draft);
+    if (save) act.editText(entry, draft, isCal ? draftEnd : undefined);
     onstopedit?.();
+  }
+
+  // Leaving the edit area (not just moving between its two boxes) saves.
+  function editFocusOut(e) {
+    if (!e.currentTarget.contains(e.relatedTarget)) finishEdit(true);
   }
 
   function editKeys(e) {
@@ -133,14 +148,15 @@
   </button>
 
   {#if editing}
-    <input
-      class="edit"
-      bind:this={editBox}
-      bind:value={draft}
-      onkeydown={editKeys}
-      onblur={() => finishEdit(true)}
-      aria-label="Edit entry"
-    />
+    <span class="editwrap" onfocusout={editFocusOut} onclick={(e) => e.stopPropagation()}>
+      <input class="edit" bind:this={editBox} bind:value={draft} onkeydown={editKeys} aria-label="Edit entry" />
+      {#if isCal}
+        <label class="until">
+          until
+          <input type="date" bind:this={endBox} bind:value={draftEnd} min={start} onkeydown={editKeys} aria-label="Runs until (leave empty for one day)" />
+        </label>
+      {/if}
+    </span>
   {:else}
     <span class="text" ondblclick={() => onedit?.()}>{entry.text}</span>
   {/if}
@@ -151,7 +167,7 @@
       <button class="btn primary" onclick={confirmSchedule}>schedule</button>
       <button class="btn" onclick={() => onstopschedule?.()}>cancel</button>
     </span>
-  {:else if !compact}
+  {:else if !compact || note}
     <span class="extra">{extra}</span>
   {/if}
 
@@ -160,6 +176,9 @@
       {#if isOpenTask}
         <button class="btn" title="Migrate forward a day (>)" onclick={stop(() => act.migrate(entry, app.today))}>&gt;</button>
         <button class="btn" title="Schedule for a date (<)" onclick={stop(() => onschedule?.())}>&lt;</button>
+      {/if}
+      {#if isCal}
+        <button class="btn" title="Make it run over several days (r)" onclick={stop(() => onrange?.())}>until…</button>
       {/if}
       {#if isTask && (entry.state === 'open' || entry.state === 'cancelled')}
         <button class="btn" title="Cancel / restore (c)" onclick={stop(() => act.toggleCancel(entry))}>{entry.state === 'cancelled' ? 'restore' : 'cancel'}</button>
@@ -189,7 +208,7 @@
 
   /* Week view: tighter rows, smaller text. */
   .row.compact {
-    grid-template-columns: 14px 18px minmax(0, 1fr);
+    grid-template-columns: 14px 18px minmax(0, 1fr) auto;
     min-height: var(--line);
     font-size: 0.88rem;
     line-height: 1.3;
@@ -201,6 +220,8 @@
   .row.compact .sig { font-size: 0.75rem; }
   .row.compact .text { padding: 2px 0; }
   .row.compact .schedule { grid-column: 1 / -1; flex-wrap: wrap; padding: 4px 0; }
+  .row.compact .extra { padding-left: 6px; font-size: 0.62rem; }
+  .row.compact .editwrap { grid-column: 3 / -1; }
 
   .sig { font-family: var(--font-mono); color: var(--accent); font-weight: 500; text-align: center; font-size: 0.9rem; }
 
@@ -225,7 +246,19 @@
   .migrated .bullet, .scheduled .bullet { color: var(--ink-muted); }
   .cancelled .text { text-decoration: line-through; color: var(--ink-muted); }
 
+  .editwrap { display: flex; gap: 8px; align-items: center; min-width: 0; flex-wrap: wrap; }
+  .until { display: flex; gap: 4px; align-items: center; font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); }
+  .until input {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 1px 4px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+  }
   .edit {
+    flex: 1;
     font: inherit;
     color: inherit;
     border: none;

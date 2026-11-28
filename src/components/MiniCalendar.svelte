@@ -13,7 +13,8 @@
   import { db, dayWhere, dateOfWhere } from '../lib/db.js';
   import { app } from '../lib/app.svelte.js';
   import { monthGrid, monthLabel, addMonths, addDays, weekNumber, mondayOf } from '../lib/dates.js';
-  import { entriesBetween } from '../lib/queries.js';
+  import { entriesBetween, calendarBetween } from '../lib/queries.js';
+  import { covers } from '../lib/spans.js';
   import { dropZone } from '../lib/dropzone.js';
 
   // The month being shown. Follows the week on screen (using its Thursday,
@@ -27,15 +28,20 @@
   const weeks = $derived(shown ? monthGrid(shown) : []);
   const viewMonday = $derived(mondayOf(app.viewDate));
 
-  // Which days in the grid have entries (just their date keys).
+  // Which days in the grid have entries: day logs and calendar lines (just their date keys).
   let busy = $state(new Set());
   $effect(() => {
     if (!weeks.length) return;
-    const from = dayWhere(weeks[0][0]);
-    const to = dayWhere(weeks.at(-1)[6]);
-    const sub = liveQuery(() => entriesBetween(from, to)).subscribe((rows) => {
-      busy = new Set(rows.map((r) => dateOfWhere(r.where)));
-    });
+    const first = weeks[0][0];
+    const last = weeks.at(-1)[6];
+    const all = weeks.flat();
+    const sub = liveQuery(async () => {
+      const logs = await entriesBetween(dayWhere(first), dayWhere(last));
+      const cal = await calendarBetween(first, last);
+      const set = new Set(logs.map((r) => dateOfWhere(r.where)));
+      for (const e of cal) for (const d of all) if (covers(e, d)) set.add(d);
+      return set;
+    }).subscribe((v) => (busy = v));
     return () => sub.unsubscribe();
   });
 

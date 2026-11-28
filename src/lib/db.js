@@ -29,6 +29,8 @@
 //   order:     number used to sort entries on a page (lower = higher up)
 //   movedFrom: { id, where } if this is the copy made by a migration
 //   movedTo:   { id, where } if this one was migrated/scheduled onward
+//   endDate:   "2026-12-07" for a multi-day calendar entry (it runs from the
+//              date in `where` up to and including this day), otherwise null
 //   history:   [{ at, action, from?, to? }]  a small log of what happened
 //   createdAt, updatedAt: timestamps (milliseconds)
 // }
@@ -48,6 +50,13 @@ db.version(1).stores({
   entries: 'id, where, [state+where], updatedAt',
   lists: 'id',
   settings: 'key',
+});
+
+// Version 2 adds a quick lookup by end date, so a multi-day event that
+// started last month still shows up this month. (Existing journals are
+// upgraded automatically the next time the app opens; nothing is lost.)
+db.version(2).stores({
+  entries: 'id, where, [state+where], updatedAt, endDate',
 });
 
 // ─── Small helpers for the `where` strings ────────────────────────────────
@@ -76,7 +85,7 @@ export function setSetting(key, value) {
 // ─── Creating and changing entries ────────────────────────────────────────
 
 /** Build a new entry object (doesn't save it). */
-export function makeEntry({ id = newId(), type = 'task', text, priority = false, idea = false, where, order }) {
+export function makeEntry({ id = newId(), type = 'task', text, priority = false, idea = false, where, order, endDate = null }) {
   const now = Date.now();
   return {
     id,
@@ -89,6 +98,7 @@ export function makeEntry({ id = newId(), type = 'task', text, priority = false,
     order: order ?? now, // new entries go to the bottom of the page
     movedFrom: null,
     movedTo: null,
+    endDate: where.startsWith('cal:') ? endDate : null,
     history: [{ at: now, action: 'created', to: where }],
     createdAt: now,
     updatedAt: now,
@@ -120,9 +130,9 @@ export function updateEntry(id, changes, action = null) {
 }
 
 /** Move an entry to another page (or another spot on the same page) without leaving a trace behind. */
-export function moveEntry(id, toWhere, order, fromWhere) {
+export function moveEntry(id, toWhere, order, fromWhere, extra = {}) {
   const action = toWhere === fromWhere ? null : { action: 'moved', from: fromWhere, to: toWhere };
-  return updateEntry(id, { where: toWhere, order }, action);
+  return updateEntry(id, { where: toWhere, order, ...extra }, action);
 }
 
 /** Set a task's state: open, done or cancelled. */

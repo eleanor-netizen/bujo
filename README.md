@@ -51,6 +51,13 @@ accounts and no server.
   They're the same entries the Month view shows, so when a month starts,
   they're already there.
 
+- **Multi-day events:** a calendar line can run over several days. Select
+  it and press `r` (or click "until…", or double-click it) and pick the end
+  date. In the future log, type a range: `3-7 Lisbon trip`, or `28-2 Ski
+  week` to run into the next month. It's one entry: it shows on each day it
+  covers ("day 3 of 5" in the day log, "↳" on the month page), and moving
+  it keeps its length.
+
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.
 
@@ -103,6 +110,7 @@ src/
     selection.svelte.js  which entry is selected + the keys that act on it
     queries.js         database lookups shared by several screens
     places.js          describing where an entry lives ("Thu 3 Dec", "December 2026")
+    spans.js           multi-day calendar entries: which days they cover
     dropzone.js        makes a whole area accept dropped entries
     search.js          search matching, filters and highlighting
     parse.js           the - o * ! prefixes and the bullet symbols
