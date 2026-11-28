@@ -31,6 +31,7 @@
     compact = false, // smaller rows for the Week view: no action buttons or side notes
     dropBefore = false, // show the "it'll land here" line above this row
     note = null, // replaces the small grey note on the right, if given
+    highlightPriority = false, // Month/Year pages: put a highlighter stroke behind * priority entries
     onselect,
     onedit,
     onschedule,
@@ -203,7 +204,7 @@
       {/if}
     </span>
   {:else}
-    <span class="text" ondblclick={() => onedit?.()}>{entry.text}</span>
+    <span class="text" ondblclick={() => onedit?.()}><span class:marker={highlightPriority && entry.priority}>{entry.text}</span></span>
   {/if}
 
   {#if showDeleteChoice}

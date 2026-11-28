@@ -101,10 +101,10 @@
     <div class="m" use:dropZone={() => ({ where: monthWhere(m), siblings: byMonth[m].undated })}>
       <button class="name" onclick={() => openMonth(m)} title="Open {monthLabel(m)}">{monthLabel(m)}</button>
       {#if byMonth[m].dated.length}
-        <DropList entries={byMonth[m].dated} selection={selection} noteFor={(e) => dayNote(e, m)} />
+        <DropList entries={byMonth[m].dated} selection={selection} noteFor={(e) => dayNote(e, m)} highlightPriority={true} />
       {/if}
       {#if byMonth[m].undated.length}
-        <DropList entries={byMonth[m].undated} where={monthWhere(m)} selection={selection} />
+        <DropList entries={byMonth[m].undated} where={monthWhere(m)} selection={selection} highlightPriority={true} />
       {/if}
       <NewEntry where={monthWhere(m)} placeholder="add… or “12 Dentist”, “3-7 Trip”" onadd={addTo(m)} />
     </div>

@@ -73,6 +73,11 @@ accounts and no server.
   or tick "blue" when editing a calendar line. The color is `--ink-special`
   in `src/styles.css`.
 
+- **Priority stands out on the Month and Year pages:** anything marked `*`
+  (type `* ` at the start, or select it and press `*`) gets a soft blue
+  highlighter stroke on the calendar page, the month's task list, the year
+  grid and the future log.
+
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.
 

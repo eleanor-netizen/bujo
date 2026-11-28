@@ -94,7 +94,7 @@
                 <li class="{e.type} {e.state ?? ''}" class:special={isSpecial(e)}>
                   <span class="d">{dayNum(e, d, m)}</span>
                   <span class="g">{glyphFor(e)}</span>
-                  <span class="t">{e.priority ? '* ' : ''}{e.text}{#if repeats(e)}<span class="rep">&nbsp;↻</span>{/if}</span>
+                  <span class="t"><span class:marker={e.priority}>{e.text}</span>{#if repeats(e)}<span class="rep">&nbsp;↻</span>{/if}</span>
                 </li>
               {/each}
             </ul>

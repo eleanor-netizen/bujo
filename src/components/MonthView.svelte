@@ -129,10 +129,10 @@
           <div class="items">
             {#each runningOn[d] as e (e.id)}
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <div class="running" class:special={isSpecial(e)} onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e, d)}">↳ {e.text}</div>
+              <div class="running" class:special={isSpecial(e)} class:priority={e.priority} onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e, d)}">↳ {e.text}</div>
             {/each}
             {#if items.length}
-              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={(e) => calNote(e, d)} onDate={d} />
+              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={(e) => calNote(e, d)} onDate={d} highlightPriority={true} />
             {/if}
             {#if (!items.length && !runningOn[d].length) || addingTo === d}
               <NewEntry where={calWhere(d)} defaultType="event" compact={true} quiet={!items.length} placeholder="" autofocus={addingTo === d} onleave={() => (addingTo = null)} />
@@ -148,7 +148,7 @@
     <!-- The month's task list -->
     <div class="tasks">
       <h2 class="label hl">Tasks for {monthName}</h2>
-      <DropList entries={tasks} where={monthWhere(ym)} selection={sel} />
+      <DropList entries={tasks} where={monthWhere(ym)} selection={sel} highlightPriority={true} />
       <NewEntry bind:this={taskLine} where={monthWhere(ym)} placeholder="Add a task for this month…" />
       {#if !tasks.length}
         <p class="hint">Things to do this month that don't belong to a particular day. Drag them onto a date when you're ready.</p>
@@ -191,6 +191,7 @@
   .today .num { color: var(--accent); font-weight: 500; }
   .dow { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); padding-top: 4px; }
   .items { min-width: 0; }
+  .running.priority { color: var(--ink); }
   .running.special { color: var(--ink-special); opacity: 0.75; }
   .running {
     font-size: 0.82rem;
