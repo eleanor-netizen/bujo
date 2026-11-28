@@ -82,3 +82,31 @@ export function weekRangeLabel(key) {
   if (a.month === b.month) return `${a.day}–${b.day} ${a.month}`;
   return `${a.day} ${a.month} – ${b.day} ${b.month}`;
 }
+
+/** "2026-11" → "November 2026" */
+export function monthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+/** Shift a "YYYY-MM" month key by n months. */
+export function addMonths(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+/**
+ * The weeks to draw for a month calendar: an array of weeks, each an array
+ * of 7 date keys (Monday first), covering the whole month.
+ */
+export function monthGrid(ym) {
+  const first = `${ym}-01`;
+  const weeks = [];
+  let monday = mondayOf(first);
+  do {
+    weeks.push(weekDays(monday));
+    monday = addDays(monday, 7);
+  } while (monday.slice(0, 7) === ym);
+  return weeks;
+}

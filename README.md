@@ -26,8 +26,10 @@ accounts and no server.
 - **Auto-save**, plus **backup export/import** (the "backup" button), and a
   reminder when your last backup is a week old.
 - **Week view** (press `w`, or the week button): Monday to Sunday as an
-  open spread, with "Still open from earlier" in the eighth box. Type into
-  any day, click a day's name to open it, and use `[` `]` to change week.
+  open spread. Type into any day, click a day's name to open it, and use
+  `[` `]` to change week. The eighth box is a mini month calendar: click a
+  date to open it, click a week number to show that week, and drag an
+  entry onto any date to move it there. Dots mark days with entries.
 - **Drag and drop:** drag any entry to another day, or up and down to
   reorder. Dragging an open task off a past day works like migrating: the
   original stays marked `>` (or `<` if it lands on a future day) and a copy
@@ -96,6 +98,7 @@ src/
   components/
     DayView.svelte     the daily log
     WeekView.svelte    the 7-day spread
+    MiniCalendar.svelte  the month calendar in the week's eighth box
     PageHeader.svelte  the title row with ‹ today › and day/week
     DropList.svelte    a list of entries you can drag into
     Search.svelte      the search pop-up (f)

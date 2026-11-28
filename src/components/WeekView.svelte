@@ -1,7 +1,7 @@
 <!--
   The Week view: a 7-day spread, Monday to Sunday, laid out like an open
-  notebook (Mon–Thu on top, Fri–Sun below). The eighth box holds
-  "Still open from earlier", so you can drag old tasks onto a day while you plan.
+  notebook (Mon–Thu on top, Fri–Sun below). The eighth box is a small
+  month calendar for jumping around (see MiniCalendar.svelte).
 
   - Type into any day's line to add to that day.
   - Drag entries between days (or up and down within one).
@@ -13,18 +13,18 @@
   import { dayWhere, calWhere } from '../lib/db.js';
   import { addDays, weekDays, weekNumber, weekRangeLabel, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
-  import { openBefore, entriesBetween } from '../lib/queries.js';
+  import { entriesBetween } from '../lib/queries.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import DropList from './DropList.svelte';
   import NewEntry from './NewEntry.svelte';
   import PageHeader from './PageHeader.svelte';
+  import MiniCalendar from './MiniCalendar.svelte';
 
   const days = $derived(weekDays(app.viewDate));
   const isThisWeek = $derived(days.includes(app.today));
 
   let dayEntries = $state([]); // every entry on the 7 day pages
   let calEntries = $state([]); // every calendar line for the 7 dates
-  let carried = $state([]);
 
   // One query for the whole week (cheaper than seven).
   $effect(() => {
@@ -39,11 +39,6 @@
     return () => sub.unsubscribe();
   });
 
-  $effect(() => {
-    const today = app.today;
-    const sub = liveQuery(() => openBefore(today)).subscribe((v) => (carried = v));
-    return () => sub.unsubscribe();
-  });
 
   // Split the week's entries into one list per day.
   const byDay = $derived(
@@ -54,10 +49,7 @@
   );
 
   // ── Selection and keyboard ─────────────────────────────────────────────
-  const sel = new EntrySelection(
-    () => [...days.flatMap((d) => [...byDay[d].cal, ...byDay[d].log]), ...carried],
-    (entry) => carried.some((c) => c.id === entry.id),
-  );
+  const sel = new EntrySelection(() => days.flatMap((d) => [...byDay[d].cal, ...byDay[d].log]));
 
   $effect(() => {
     days[0];
@@ -114,11 +106,8 @@
       </div>
     {/each}
 
-    <div class="box carried">
-      <span class="dayname label">Still open from earlier</span>
-      <div class="fill">
-        <DropList entries={carried} selection={sel} compact={true} showOrigin={true} emptyHint="Nothing left open. Nice and clear." />
-      </div>
+    <div class="box calendar">
+      <MiniCalendar />
     </div>
   </div>
 </section>
@@ -146,7 +135,7 @@
     background: var(--paper-glass); /* the paper, slightly see-through so the dots show faintly */
   }
   .box.today { border-color: var(--accent); }
-  .box.carried { background: transparent; border-style: dashed; }
+  .box.calendar { background: var(--paper); border-style: dashed; } /* solid, so the dots don't sit behind the dates */
 
   .dayname {
     align-self: flex-start;
@@ -164,7 +153,6 @@
   .dayname .num { font-family: var(--font-head); font-size: 1.5rem; font-weight: 600; color: var(--ink); text-transform: none; }
   .today .dayname .num { color: var(--accent); }
   .past .dayname .num { color: var(--ink-muted); }
-  .dayname.label { font-family: var(--font-head); font-size: 1.25rem; font-weight: 600; color: var(--ink); text-transform: none; cursor: default; }
 
   /* The day's list grows to fill the box, so you can drop anywhere in it. */
   .fill { flex: 1; display: flex; flex-direction: column; }
