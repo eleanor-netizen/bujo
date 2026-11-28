@@ -2,8 +2,9 @@
 // Keyboard shortcuts, buttons and the quick-add box all call these, so
 // they always behave the same way. Each one can be undone.
 
-import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, isDayWhere, dateOfWhere } from './db.js';
-import { addDays, shortLabel } from './dates.js';
+import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, monthWhere, isDayWhere, dateOfWhere } from './db.js';
+import { addDays, addMonths, shortLabel } from './dates.js';
+import { placeLabel } from './places.js';
 import { withUndo } from './undo.svelte.js';
 import { showToast } from './toast.svelte.js';
 
@@ -40,17 +41,25 @@ export function toggleCancel(entry) {
 }
 
 /**
- * Migrate (">") an open task forward by a day.
- * A task from an earlier day comes to today; a task already on today
- * (or later) goes to the day after.
+ * Migrate (">") an open task forward.
+ *   - On a day page: a task from an earlier day comes to today; a task
+ *     already on today (or later) goes to the day after.
+ *   - On a monthly task list: it goes to the next month (or to this
+ *     month, if it's from a month that's already over).
  */
 export function migrate(entry, today) {
   if (entry.type !== 'task' || entry.state !== 'open') return;
-  const from = isDayWhere(entry.where) ? dateOfWhere(entry.where) : today;
-  const target = from < today ? today : addDays(from, 1);
+  let toWhere;
+  if (entry.where.startsWith('month:')) {
+    const ym = dateOfWhere(entry.where);
+    const thisMonth = today.slice(0, 7);
+    toWhere = monthWhere(ym < thisMonth ? thisMonth : addMonths(ym, 1));
+  } else {
+    const from = isDayWhere(entry.where) ? dateOfWhere(entry.where) : today;
+    toWhere = dayWhere(from < today ? today : addDays(from, 1));
+  }
   const copyId = newId();
-  const label = target === today ? 'today' : shortLabel(target);
-  return withUndo(`Migrated to ${label}`, [entry.id, copyId], () => moveForward(entry.id, dayWhere(target), 'migrated', copyId));
+  return withUndo(`Migrated to ${placeLabel(toWhere, today)}`, [entry.id, copyId], () => moveForward(entry.id, toWhere, 'migrated', copyId));
 }
 
 /** Schedule ("<") an open task to a chosen day. */
@@ -117,9 +126,7 @@ export async function drop(entry, toWhere, beforeId, siblings, today) {
   if (!canDrag(entry) || beforeId === entry.id) return;
   const others = siblings.filter((s) => s.id !== entry.id);
   const order = orderFor(others, beforeId);
-  const toLabel = isDayWhere(toWhere)
-    ? (dateOfWhere(toWhere) === today ? 'today' : shortLabel(dateOfWhere(toWhere)))
-    : 'there';
+  const toLabel = placeLabel(toWhere, today);
 
   if (entry.where === toWhere) {
     return withUndo('Reordered', [entry.id], () => moveEntry(entry.id, toWhere, order, entry.where), { silent: true });
@@ -127,7 +134,9 @@ export async function drop(entry, toWhere, beforeId, siblings, today) {
 
   const fromPastDay = isDayWhere(entry.where) && dateOfWhere(entry.where) < today;
   if (entry.type === 'task' && entry.state === 'open' && fromPastDay) {
-    const kind = isDayWhere(toWhere) && dateOfWhere(toWhere) > today ? 'scheduled' : 'migrated';
+    // Landing on a future day, future calendar date or future month counts as scheduling.
+    const hasDate = /^(day|cal|month):/.test(toWhere);
+    const kind = hasDate && dateOfWhere(toWhere) > today ? 'scheduled' : 'migrated';
     const copyId = newId();
     return withUndo(`${kind === 'scheduled' ? 'Scheduled for' : 'Migrated to'} ${toLabel}`, [entry.id, copyId], () =>
       moveForward(entry.id, toWhere, kind, copyId, order));

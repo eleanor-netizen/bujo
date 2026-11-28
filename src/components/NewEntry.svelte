@@ -9,10 +9,21 @@
   import { absorbPrefixes, nextType } from '../lib/parse.js';
   import * as act from '../lib/actions.js';
 
-  let { where, onleave, autofocus = false, placeholder = 'Add an entry…', compact = false } = $props();
+  let {
+    where,
+    onleave,
+    autofocus = false,
+    placeholder = 'Add an entry…',
+    compact = false,
+    defaultType = 'task', // calendar lines start as events
+    onadd = null, // optional: handle saving yourself (the future log uses this to spot dates)
+    quiet = false, // hide the bullet until you hover or type (for the month calendar's many empty lines)
+  } = $props();
+
+  const fresh = () => ({ type: defaultType, priority: false, idea: false });
 
   let value = $state('');
-  let pending = $state({ type: 'task', priority: false, idea: false });
+  let pending = $state(fresh());
   let box = $state();
 
   const glyph = $derived(pending.type === 'event' ? '○' : pending.type === 'note' ? '–' : '•');
@@ -39,20 +50,20 @@
       // straight away isn't wiped when the save finishes.
       const fields = { ...pending, text, where };
       value = '';
-      pending = { type: 'task', priority: false, idea: false };
-      await act.add(fields);
+      pending = fresh();
+      await (onadd ? onadd(fields) : act.add(fields));
     } else if (e.key === 'Escape' || (e.key === 'ArrowUp' && value === '')) {
       e.preventDefault();
       box.blur();
       onleave?.();
-    } else if (e.key === 'Backspace' && value === '' && (pending.type !== 'task' || pending.priority || pending.idea)) {
+    } else if (e.key === 'Backspace' && value === '' && (pending.type !== defaultType || pending.priority || pending.idea)) {
       // Backspace on an empty line clears the type/signifiers you picked.
-      pending = { type: 'task', priority: false, idea: false };
+      pending = fresh();
     }
   }
 </script>
 
-<div class="new" class:compact>
+<div class="new" class:compact class:quiet>
   <span class="sig">{pending.priority ? '*' : ''}{pending.idea ? '!' : ''}</span>
   <button class="bullet" title="Bullet type: {pending.type}. Click to change" onclick={() => { pending.type = nextType(pending.type); box.focus(); }}>
     {glyph}
@@ -108,4 +119,6 @@
   .new.compact .bullet { width: 18px; height: 20px; font-size: 0.85rem; }
   .new.compact input { border-bottom-color: transparent; padding: 2px 0; }
   .new.compact input:focus { border-bottom-color: var(--accent); }
+  .new.quiet .bullet { visibility: hidden; }
+  .new.quiet:hover .bullet, .new.quiet:focus-within .bullet { visibility: visible; }
 </style>

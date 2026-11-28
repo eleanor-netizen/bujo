@@ -10,6 +10,8 @@
   import { undo } from './lib/undo.svelte.js';
   import DayView from './components/DayView.svelte';
   import WeekView from './components/WeekView.svelte';
+  import MonthView from './components/MonthView.svelte';
+  import YearView from './components/YearView.svelte';
   import Search from './components/Search.svelte';
   import QuickAdd from './components/QuickAdd.svelte';
   import Help from './components/Help.svelte';
@@ -101,7 +103,7 @@
   </header>
 
   <main class="page">
-    <div class="inner" class:wide={app.tab === 'day' && app.dayMode === 'week'}>
+    <div class="inner" class:wide={app.tab !== 'lists' && !(app.tab === 'day' && app.dayMode === 'day')}>
       {#if storageError}
         <p class="error">
           This browser isn't letting the journal save anything, so entries would be lost when you close the tab.
@@ -115,9 +117,9 @@
       {:else if app.tab === 'day'}
         <DayView />
       {:else if app.tab === 'year'}
-        <ComingSoon title="Year" phase={3}>A 12-month grid of key dates, with the future log for months that haven't started yet.</ComingSoon>
+        <YearView />
       {:else if app.tab === 'month'}
-        <ComingSoon title="Month" phase={3}>The calendar page (one line per date) beside the month's task list. Monthly migration starts here in phase 4.</ComingSoon>
+        <MonthView />
       {:else}
         <ComingSoon title="Lists" phase={5}>Your collections: brain dumps, progress trackers and plain checklists, plus the index.</ComingSoon>
       {/if}

@@ -54,6 +54,7 @@ db.version(1).stores({
 
 export const dayWhere = (dateKey) => `day:${dateKey}`;
 export const calWhere = (dateKey) => `cal:${dateKey}`;
+export const monthWhere = (ym) => `month:${ym}`;
 export const isDayWhere = (where) => where.startsWith('day:');
 export const dateOfWhere = (where) => where.slice(where.indexOf(':') + 1);
 

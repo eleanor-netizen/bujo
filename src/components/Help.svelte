@@ -14,6 +14,7 @@
       ['?', 'Show this list'],
     ]],
     ['Typing an entry', [
+      ['. ', 'Start a task (the default)'],
       ['- ', 'Start a note'],
       ['o ', 'Start an event'],
       ['* ', 'Mark as priority'],
@@ -23,8 +24,8 @@
     ]],
     ['Moving around', [
       ['j  k', 'Next / previous entry (or ↓ ↑)'],
-      ['[  ]', 'Previous / next day (or week)'],
-      ['t', 'Jump to today'],
+      ['[  ]', 'Previous / next day, week, month or year'],
+      ['t', 'Jump back to today (this week, month…)'],
       ['n', 'Type a new entry (day view)'],
       ['drag', 'Move an entry to another day or spot'],
     ]],

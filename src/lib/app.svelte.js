@@ -8,11 +8,26 @@ export const app = $state({
   dayMode: 'day', // inside the Week / Day tab: 'day' or 'week'
   today: todayKey(),
   viewDate: todayKey(), // the day shown in the Day view (the Week view shows the week around it)
+  viewMonth: todayKey().slice(0, 7), // the month shown in the Month view, "YYYY-MM"
+  viewYear: Number(todayKey().slice(0, 4)), // the year shown in the Year view
   focusId: null, // an entry to select once it's on screen (used by search)
   quickAddOpen: false,
   helpOpen: false,
   searchOpen: false,
 });
+
+/** Open a month in the Month view. */
+export function openMonth(ym) {
+  app.viewMonth = ym;
+  app.tab = 'month';
+}
+
+/** Open a day in the Day view. */
+export function openDay(dateKey) {
+  app.viewDate = dateKey;
+  app.tab = 'day';
+  app.dayMode = 'day';
+}
 
 /** True while any pop-up is open, so page shortcuts stay out of the way. */
 export const overlayOpen = () => app.quickAddOpen || app.helpOpen || app.searchOpen;
@@ -30,7 +45,10 @@ export function startDayWatcher() {
   const check = () => {
     const now = todayKey();
     if (now !== app.today) {
+      // Views that were showing "now" follow along; views showing another date stay put.
       if (app.viewDate === app.today) app.viewDate = now;
+      if (app.viewMonth === app.today.slice(0, 7)) app.viewMonth = now.slice(0, 7);
+      if (app.viewYear === Number(app.today.slice(0, 4))) app.viewYear = Number(now.slice(0, 4));
       app.today = now;
     }
   };

@@ -7,7 +7,7 @@
 <script>
   import { liveQuery } from 'dexie';
   import { db, isDayWhere, dateOfWhere } from '../lib/db.js';
-  import { app } from '../lib/app.svelte.js';
+  import { app, openDay, openMonth } from '../lib/app.svelte.js';
   import { search, FILTERS, placeLabel } from '../lib/search.js';
 
   let query = $state('');
@@ -46,9 +46,10 @@
   function open(entry) {
     const w = entry.where;
     if (isDayWhere(w) || w.startsWith('cal:')) {
-      app.tab = 'day';
-      app.dayMode = 'day';
-      app.viewDate = dateOfWhere(w);
+      openDay(dateOfWhere(w));
+      app.focusId = entry.id;
+    } else if (w.startsWith('month:')) {
+      openMonth(dateOfWhere(w));
       app.focusId = entry.id;
     }
     close();

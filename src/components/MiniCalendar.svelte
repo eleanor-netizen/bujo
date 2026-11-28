@@ -14,7 +14,7 @@
   import { app } from '../lib/app.svelte.js';
   import { monthGrid, monthLabel, addMonths, addDays, weekNumber, mondayOf } from '../lib/dates.js';
   import { entriesBetween } from '../lib/queries.js';
-  import * as act from '../lib/actions.js';
+  import { dropZone } from '../lib/dropzone.js';
 
   // The month being shown. Follows the week on screen (using its Thursday,
   // so a week spanning two months counts as the month most of it is in),
@@ -44,25 +44,6 @@
     app.dayMode = 'day';
   }
 
-  // ── Dropping an entry onto a date ──────────────────────────────────────
-  let dropDay = $state(null);
-  const DRAG_TYPE = 'application/x-bujo-entry';
-
-  function ondragover(e, d) {
-    if (!e.dataTransfer?.types.includes(DRAG_TYPE)) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    dropDay = d;
-  }
-
-  async function ondrop(e, d) {
-    e.preventDefault();
-    dropDay = null;
-    const entry = await db.entries.get(e.dataTransfer.getData(DRAG_TYPE));
-    if (!entry) return;
-    const siblings = await db.entries.where('where').equals(dayWhere(d)).sortBy('order');
-    await act.drop(entry, dayWhere(d), null, siblings, app.today);
-  }
 </script>
 
 <div class="cal">
@@ -91,11 +72,8 @@
                 class="day"
                 class:other={d.slice(0, 7) !== shown}
                 class:today={d === app.today}
-                class:drop={dropDay === d}
                 onclick={() => openDay(d)}
-                ondragover={(e) => ondragover(e, d)}
-                ondragleave={() => dropDay === d && (dropDay = null)}
-                ondrop={(e) => ondrop(e, d)}
+                use:dropZone={async () => ({ where: dayWhere(d), siblings: await db.entries.where('where').equals(dayWhere(d)).sortBy('order') })}
                 title="Open {d}"
               >
                 {Number(d.slice(8))}
@@ -161,7 +139,7 @@
   .day:hover { color: var(--accent); }
   .day.other { color: var(--ink-muted); opacity: 0.55; }
   .day.today { color: var(--accent); font-weight: 500; background: var(--highlighter); }
-  .day.drop { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .day:global(.drop-over) { box-shadow: inset 0 0 0 1.5px var(--accent); }
 
   .dot {
     position: absolute;

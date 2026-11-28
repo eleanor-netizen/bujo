@@ -8,7 +8,7 @@ accounts and no server.
 
 - **Today's log** opens first. Type a line and press Enter to start the next one.
 - **Bullets:** start a line with `-` for a note or `o` for an event. A line
-  with no prefix is a task. Add `*` for priority or `!` for an idea.
+  with no prefix (or `.`) is a task. Add `*` for priority or `!` for an idea.
   These prefixes can be combined, e.g. `* o Dinner`.
 - **Task states:** open `•`, done `×`, migrated `>`, scheduled `<`, and
   cancelled (struck through).
@@ -38,7 +38,21 @@ accounts and no server.
   Filters show open tasks, events, notes, priorities or ideas. A migrated
   task shows up once, as its latest copy. Press Enter to jump to it.
 
-The Year, Month and Lists tabs are placeholders for later phases.
+- **Month view** (the Month tab): the calendar page, one line per date, on
+  the left; the month's task list on the right. Calendar lines start as
+  events. Whatever you write on a date also appears in that day's log under
+  "From the calendar" (entries added on a day page stay on that day). Click
+  a date to open the day; hover a date and click `+` to add another line.
+  `>` on a month task migrates it to next month. Drag tasks onto dates.
+- **Year view** (the Year tab): all 12 months at a glance, listing the dates
+  on each calendar page; click a month to open it. Beside it, the **future
+  log** shows the coming months. Type `12 Sam's birthday` to put something
+  on the 12th, or anything without a date to add it to that month's tasks.
+  They're the same entries the Month view shows, so when a month starts,
+  they're already there.
+
+The Lists tab is a placeholder for a later phase. Monthly migration (the
+"migrate month" button) comes in phase 4.
 
 ## Where your journal is stored
 
@@ -88,6 +102,8 @@ src/
     actions.js         everything you can do to an entry (done, migrate, drag, delete…)
     selection.svelte.js  which entry is selected + the keys that act on it
     queries.js         database lookups shared by several screens
+    places.js          describing where an entry lives ("Thu 3 Dec", "December 2026")
+    dropzone.js        makes a whole area accept dropped entries
     search.js          search matching, filters and highlighting
     parse.js           the - o * ! prefixes and the bullet symbols
     dates.js           date helpers ("today", next day, labels)
@@ -99,6 +115,9 @@ src/
     DayView.svelte     the daily log
     WeekView.svelte    the 7-day spread
     MiniCalendar.svelte  the month calendar in the week's eighth box
+    MonthView.svelte   the calendar page + monthly task list
+    YearView.svelte    the 12-month grid
+    FutureLog.svelte   upcoming months, beside the year grid
     PageHeader.svelte  the title row with ‹ today › and day/week
     DropList.svelte    a list of entries you can drag into
     Search.svelte      the search pop-up (f)

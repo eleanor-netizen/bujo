@@ -1,7 +1,7 @@
 // Rapid-logging prefixes.
 //
 // You can start a line with any of these, followed by a space:
-//   -  note        o  event        (nothing) task
+//   -  note        o  event        .  task (also the default, with nothing)
 //   *  priority    !  idea / inspiration
 // They can be combined, e.g. "* o Dinner with Sam" is a priority event.
 // The prefixes are removed from the saved text.
@@ -20,7 +20,7 @@ export function parsePrefixes(line) {
 
   // Keep peeling off "X " tokens until the start of the line isn't one.
   for (;;) {
-    const m = rest.match(/^([-o*!•])\s+/);
+    const m = rest.match(/^([-o*!•.])\s+/);
     if (!m) break;
     const token = m[1];
     if (token === '*') priority = true;

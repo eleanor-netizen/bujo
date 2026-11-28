@@ -8,8 +8,8 @@
 <script>
   import { untrack } from 'svelte';
   import { glyphFor } from '../lib/parse.js';
-  import { shortLabel, addDays } from '../lib/dates.js';
-  import { isDayWhere, dateOfWhere } from '../lib/db.js';
+  import { addDays } from '../lib/dates.js';
+  import { placeLabel } from '../lib/places.js';
   import { app } from '../lib/app.svelte.js';
   import * as act from '../lib/actions.js';
 
@@ -21,6 +21,7 @@
     showOrigin = false, // for "still open from earlier": show which day it came from
     compact = false, // smaller rows for the Week view: no action buttons or side notes
     dropBefore = false, // show the "it'll land here" line above this row
+    note = null, // replaces the small grey note on the right, if given
     onselect,
     onedit,
     onschedule,
@@ -57,14 +58,11 @@
 
   const isTask = $derived(entry.type === 'task');
   const isOpenTask = $derived(isTask && entry.state === 'open');
-  const label = (where) => {
-    if (!isDayWhere(where)) return where;
-    const d = dateOfWhere(where);
-    return d === app.today ? 'today' : shortLabel(d);
-  };
+  const label = (where) => placeLabel(where, app.today);
 
   // The small grey note on the right side of the row.
   const extra = $derived.by(() => {
+    if (note !== null) return note;
     if (entry.movedTo) return `→ ${label(entry.movedTo.where)}`;
     if (showOrigin) return label(entry.where);
     if (entry.movedFrom) return `from ${label(entry.movedFrom.where)}`;

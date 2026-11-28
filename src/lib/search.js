@@ -6,8 +6,8 @@
 //   of where it came from, so one task doesn't fill the results.
 
 import { glyphFor } from './parse.js';
-import { isDayWhere, dateOfWhere } from './db.js';
-import { shortLabel } from './dates.js';
+import { dateOfWhere } from './db.js';
+export { placeLabel } from './places.js';
 
 /** Lowercase and strip accents, so "Café" and "cafe" match. */
 export const normalize = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -20,18 +20,6 @@ export const FILTERS = {
   priority: { label: '* priority', test: (e) => e.priority },
   idea: { label: '! ideas', test: (e) => e.idea },
 };
-
-/** Where an entry lives, in words: "Fri 20 Nov", "calendar · 5 Dec"… */
-export function placeLabel(where, today) {
-  if (isDayWhere(where)) {
-    const d = dateOfWhere(where);
-    return d === today ? 'today' : shortLabel(d);
-  }
-  if (where.startsWith('cal:')) return `calendar · ${shortLabel(dateOfWhere(where))}`;
-  if (where.startsWith('month:')) return `month · ${dateOfWhere(where)}`;
-  if (where.startsWith('list:')) return 'list';
-  return where;
-}
 
 /** The date-ish part of a `where`, for sorting newest first. Lists and backlog sort last. */
 const sortKey = (where) => (where.includes(':') && /\d/.test(where) ? dateOfWhere(where) : '');

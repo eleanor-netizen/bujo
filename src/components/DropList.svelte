@@ -10,7 +10,7 @@
   import * as act from '../lib/actions.js';
   import EntryRow from './EntryRow.svelte';
 
-  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '' } = $props();
+  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null } = $props();
 
   // Where the dragged entry would land: before this entry id, or 'end'.
   let dropAt = $state(null);
@@ -21,6 +21,7 @@
   function ondragover(e) {
     if (!where || !isEntryDrag(e)) return;
     e.preventDefault(); // allows dropping here
+    e.stopPropagation(); // this list handles it, not whatever it sits inside
     e.dataTransfer.dropEffect = 'move';
     const li = e.target.closest?.('li[data-id]');
     if (!li) {
@@ -45,6 +46,7 @@
   async function ondrop(e) {
     if (!where || !isEntryDrag(e)) return;
     e.preventDefault();
+    e.stopPropagation();
     const id = e.dataTransfer.getData(DRAG_TYPE);
     const beforeId = dropAt === 'end' ? null : dropAt;
     dropAt = null;
@@ -56,7 +58,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <ul class="list" class:compact class:open-empty={where && !entries.length} class:target={dropAt !== null} class:drop-end={dropAt === 'end'} {ondragover} {ondragleave} {ondrop}>
   {#each entries as entry (entry.id)}
-    <EntryRow {...selection.rowProps(entry)} {compact} {showOrigin} dropBefore={dropAt === entry.id} />
+    <EntryRow {...selection.rowProps(entry)} {compact} {showOrigin} note={noteFor ? noteFor(entry) : null} dropBefore={dropAt === entry.id} />
   {/each}
   {#if !entries.length && emptyHint}
     <li class="hint">{emptyHint}</li>
