@@ -14,7 +14,7 @@
   import { glyphFor } from '../lib/parse.js';
   import { app, isTyping, overlayOpen, openMonth } from '../lib/app.svelte.js';
   import { entriesBetween, calendarBetween } from '../lib/queries.js';
-  import { isMultiDay, repeats, occurrenceStart, firstCovered, showsInOverview } from '../lib/spans.js';
+  import { isMultiDay, repeats, isYearly, occurrenceStart, firstCovered, showsInOverview } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import PageHeader from './PageHeader.svelte';
   import FutureLog from './FutureLog.svelte';
@@ -91,7 +91,7 @@
           {#if info.items.length}
             <ul>
               {#each info.items.slice(0, SHOW) as { e, d } (e.id)}
-                <li class="{e.type} {e.state ?? ''}">
+                <li class="{e.type} {e.state ?? ''}" class:yearly={isYearly(e)}>
                   <span class="d">{dayNum(e, d, m)}</span>
                   <span class="g">{glyphFor(e)}</span>
                   <span class="t">{e.priority ? '* ' : ''}{e.text}{#if repeats(e)}<span class="rep">&nbsp;↻</span>{/if}</span>
@@ -145,6 +145,7 @@
   .note .t { color: var(--ink-soft); }
   .done .t, .cancelled .t { color: var(--ink-muted); }
   .cancelled .t { text-decoration: line-through; }
+  .yearly .t, .yearly .g { color: var(--ink-special); }
   .rep { color: var(--ink-muted); font-size: 0.72rem; }
   .more, .tasks { font-family: var(--font-mono); font-size: 0.66rem; color: var(--ink-muted); }
   .tasks { margin-top: auto; }

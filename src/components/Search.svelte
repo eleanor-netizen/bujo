@@ -9,6 +9,7 @@
   import { db, isDayWhere, dateOfWhere } from '../lib/db.js';
   import { app, openDay, openMonth } from '../lib/app.svelte.js';
   import { search, FILTERS, placeLabel } from '../lib/search.js';
+  import { isYearly } from '../lib/spans.js';
 
   let query = $state('');
   let filter = $state('all');
@@ -84,7 +85,7 @@
       <ul class="results" bind:this={listEl}>
         {#each results as r, i (r.entry.id)}
           <li>
-            <button class="result {r.entry.type} {r.entry.state ?? ''}" class:active={i === active} onclick={() => open(r.entry)} onmouseenter={() => (active = i)}>
+            <button class="result {r.entry.type} {r.entry.state ?? ''}" class:yearly={isYearly(r.entry)} class:active={i === active} onclick={() => open(r.entry)} onmouseenter={() => (active = i)}>
               <span class="sig">{r.entry.priority ? '*' : ''}{r.entry.idea ? '!' : ''}</span>
               <span class="glyph">{r.glyph}</span>
               <span class="text">{#each r.parts as p}{#if p.match}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span>
@@ -142,6 +143,7 @@
   .done .text, .cancelled .text { color: var(--ink-muted); }
   .cancelled .text { text-decoration: line-through; }
   .note .text { color: var(--ink-soft); }
+  .yearly .text, .yearly .glyph { color: var(--ink-special); }
   mark { background: var(--highlighter); color: inherit; border-radius: 2px; }
   .where { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted); white-space: nowrap; padding-left: 10px; }
   .none, .foot { margin: 0; color: var(--ink-muted); font-size: 0.85rem; }

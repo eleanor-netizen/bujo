@@ -76,6 +76,9 @@ export function dayOfSpan(entry, dateKey) {
   return `day ${daysBetween(s, dateKey) + 1} of ${extraDays(entry) + 1}`;
 }
 
+/** Birthdays, anniversaries, holidays: anything that comes round every year (shown in blue). */
+export const isYearly = (entry) => repeats(entry) && entry.repeat === 'yearly';
+
 /** "↻ every year", or null. */
 export const repeatLabel = (entry) => (repeats(entry) ? `↻ ${REPEAT_LABELS[entry.repeat]}` : null);
 

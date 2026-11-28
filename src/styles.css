@@ -13,6 +13,7 @@
   --rule: #DCDFE6;        /* thin lines and borders */
   --dot: #CDD2DC;         /* the dot grid */
   --accent: #2F5BD0;      /* signifiers, active tab */
+  --ink-special: #2F5BD0; /* birthdays, holidays: anything that repeats every year */
   --highlighter: rgba(132, 170, 232, 0.38); /* soft blue marker behind headings */
   --select: rgba(132, 170, 232, 0.16);      /* the row the keyboard is on */
   --select-solid: #EEF2F8;                  /* the same color, not see-through */

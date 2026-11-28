@@ -13,7 +13,7 @@
   import { untrack } from 'svelte';
   import { glyphFor } from '../lib/parse.js';
   import { addDays, shortLabel } from '../lib/dates.js';
-  import { repeats } from '../lib/spans.js';
+  import { repeats, isYearly } from '../lib/spans.js';
   import { placeLabel } from '../lib/places.js';
   import { app } from '../lib/app.svelte.js';
   import * as act from '../lib/actions.js';
@@ -158,6 +158,7 @@
   bind:this={rowEl}
   data-id={entry.id}
   class="row {entry.type} {entry.state ?? ''}"
+  class:yearly={isYearly(entry)}
   class:selected
   class:compact
   class:dragging
@@ -289,6 +290,7 @@
 
   .text { min-width: 0; overflow-wrap: anywhere; padding: 4px 0; }
   .note .text { color: var(--ink-soft); }
+  .yearly .text, .yearly .bullet { color: var(--ink-special); } /* birthdays and holidays in blue */
   .done .text, .migrated .text, .scheduled .text,
   .migrated .bullet, .scheduled .bullet { color: var(--ink-muted); }
   .cancelled .text { text-decoration: line-through; color: var(--ink-muted); }

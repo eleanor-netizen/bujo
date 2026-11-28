@@ -18,7 +18,7 @@
   import { addMonths, monthLabel, monthGrid, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen, openDay } from '../lib/app.svelte.js';
   import { calendarBetween } from '../lib/queries.js';
-  import { covers, startsOn, spanLabel, repeatLabel } from '../lib/spans.js';
+  import { covers, startsOn, spanLabel, repeatLabel, isYearly } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import { dropZone } from '../lib/dropzone.js';
   import DropList from './DropList.svelte';
@@ -129,7 +129,7 @@
           <div class="items">
             {#each runningOn[d] as e (e.id)}
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-              <div class="running" onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e, d)}">↳ {e.text}</div>
+              <div class="running" class:yearly={isYearly(e)} onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e, d)}">↳ {e.text}</div>
             {/each}
             {#if items.length}
               <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={(e) => calNote(e, d)} onDate={d} />
@@ -191,6 +191,7 @@
   .today .num { color: var(--accent); font-weight: 500; }
   .dow { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); padding-top: 4px; }
   .items { min-width: 0; }
+  .running.yearly { color: var(--ink-special); opacity: 0.75; }
   .running {
     font-size: 0.82rem;
     line-height: var(--line);

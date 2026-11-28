@@ -67,6 +67,8 @@ accounts and no server.
   tasks. A date like the 31st falls on the last day of shorter months. The
   year grid and future log show yearly repeats every year, but weekly and
   monthly ones only in the month they start, to keep those pages calm.
+  Anything that repeats every year (birthdays, anniversaries, holidays) is
+  shown in blue everywhere. The color is `--ink-special` in `src/styles.css`.
 
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.
