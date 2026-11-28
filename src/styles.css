@@ -5,6 +5,7 @@
    ───────────────────────────────────────────────────────────── */
 :root {
   --paper: #FAFAF7;       /* page background */
+  --paper-glass: rgba(250, 250, 247, 0.8); /* paper you can faintly see the dots through */
   --surface: #FFFFFF;     /* input boxes, pop-ups */
   --ink: #1F2A44;         /* main text */
   --ink-soft: #3E4862;    /* notes */

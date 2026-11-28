@@ -5,10 +5,11 @@
   Click the bullet on the left to cycle task → event → note.
 -->
 <script>
+  import { onMount } from 'svelte';
   import { absorbPrefixes, nextType } from '../lib/parse.js';
   import * as act from '../lib/actions.js';
 
-  let { where, onleave, autofocus = false, placeholder = 'Add an entry…' } = $props();
+  let { where, onleave, autofocus = false, placeholder = 'Add an entry…', compact = false } = $props();
 
   let value = $state('');
   let pending = $state({ type: 'task', priority: false, idea: false });
@@ -20,7 +21,8 @@
     box?.focus();
   }
 
-  $effect(() => {
+  // Put the cursor here once, when the page first appears.
+  onMount(() => {
     if (autofocus) box?.focus();
   });
 
@@ -50,7 +52,7 @@
   }
 </script>
 
-<div class="new">
+<div class="new" class:compact>
   <span class="sig">{pending.priority ? '*' : ''}{pending.idea ? '!' : ''}</span>
   <button class="bullet" title="Bullet type: {pending.type}. Click to change" onclick={() => { pending.type = nextType(pending.type); box.focus(); }}>
     {glyph}
@@ -100,4 +102,10 @@
   }
   input:focus { border-bottom-color: var(--accent); }
   input::placeholder { color: var(--ink-muted); opacity: 0.8; }
+
+  /* Week view version: smaller, and the dashed line only shows when you're typing. */
+  .new.compact { grid-template-columns: 14px 18px minmax(0, 1fr); column-gap: 2px; min-height: var(--line); font-size: 0.88rem; }
+  .new.compact .bullet { width: 18px; height: 20px; font-size: 0.85rem; }
+  .new.compact input { border-bottom-color: transparent; padding: 2px 0; }
+  .new.compact input:focus { border-bottom-color: var(--accent); }
 </style>

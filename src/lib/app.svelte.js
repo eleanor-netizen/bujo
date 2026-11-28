@@ -5,11 +5,17 @@ import { todayKey, msUntilMidnight } from './dates.js';
 
 export const app = $state({
   tab: 'day', // 'year' | 'month' | 'day' | 'lists'
+  dayMode: 'day', // inside the Week / Day tab: 'day' or 'week'
   today: todayKey(),
-  viewDate: todayKey(), // the day shown in the Day view
+  viewDate: todayKey(), // the day shown in the Day view (the Week view shows the week around it)
+  focusId: null, // an entry to select once it's on screen (used by search)
   quickAddOpen: false,
   helpOpen: false,
+  searchOpen: false,
 });
+
+/** True while any pop-up is open, so page shortcuts stay out of the way. */
+export const overlayOpen = () => app.quickAddOpen || app.helpOpen || app.searchOpen;
 
 /**
  * Keep `app.today` correct without a page refresh.

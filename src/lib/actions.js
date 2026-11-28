@@ -2,7 +2,7 @@
 // Keyboard shortcuts, buttons and the quick-add box all call these, so
 // they always behave the same way. Each one can be undone.
 
-import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, newId, dayWhere, isDayWhere, dateOfWhere } from './db.js';
+import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, isDayWhere, dateOfWhere } from './db.js';
 import { addDays, shortLabel } from './dates.js';
 import { withUndo } from './undo.svelte.js';
 import { showToast } from './toast.svelte.js';
@@ -80,4 +80,58 @@ export function togglePriority(entry) {
 
 export function toggleIdea(entry) {
   return withUndo('Idea', [entry.id], () => updateEntry(entry.id, { idea: !entry.idea }), { silent: true });
+}
+
+// ─── Drag and drop ───────────────────────────────────────────────────────
+
+/** Can this entry be picked up? Migrated/scheduled originals are history, so they stay put. */
+export const canDrag = (entry) => !(entry.type === 'task' && (entry.state === 'migrated' || entry.state === 'scheduled'));
+
+/**
+ * Work out an `order` number that puts an entry just before `beforeId`
+ * in `siblings` (or at the end if beforeId is null).
+ */
+function orderFor(siblings, beforeId) {
+  if (beforeId) {
+    const i = siblings.findIndex((s) => s.id === beforeId);
+    if (i !== -1) {
+      const after = siblings[i];
+      const prev = siblings[i - 1];
+      return prev ? (prev.order + after.order) / 2 : after.order - 1000;
+    }
+  }
+  const last = siblings.at(-1);
+  return last ? last.order + 1000 : Date.now();
+}
+
+/**
+ * Drop an entry onto a page.
+ *   - Same page: just reorder.
+ *   - An open task leaving a day before today: like migrating on paper. The
+ *     original is marked ">" (or "<" if it lands on a future day) and a copy
+ *     appears where it was dropped.
+ *   - Anything else: it simply moves.
+ * `siblings` = the entries already on the target page, in order.
+ */
+export async function drop(entry, toWhere, beforeId, siblings, today) {
+  if (!canDrag(entry) || beforeId === entry.id) return;
+  const others = siblings.filter((s) => s.id !== entry.id);
+  const order = orderFor(others, beforeId);
+  const toLabel = isDayWhere(toWhere)
+    ? (dateOfWhere(toWhere) === today ? 'today' : shortLabel(dateOfWhere(toWhere)))
+    : 'there';
+
+  if (entry.where === toWhere) {
+    return withUndo('Reordered', [entry.id], () => moveEntry(entry.id, toWhere, order, entry.where), { silent: true });
+  }
+
+  const fromPastDay = isDayWhere(entry.where) && dateOfWhere(entry.where) < today;
+  if (entry.type === 'task' && entry.state === 'open' && fromPastDay) {
+    const kind = isDayWhere(toWhere) && dateOfWhere(toWhere) > today ? 'scheduled' : 'migrated';
+    const copyId = newId();
+    return withUndo(`${kind === 'scheduled' ? 'Scheduled for' : 'Migrated to'} ${toLabel}`, [entry.id, copyId], () =>
+      moveForward(entry.id, toWhere, kind, copyId, order));
+  }
+
+  return withUndo(`Moved to ${toLabel}`, [entry.id], () => moveEntry(entry.id, toWhere, order, entry.where));
 }

@@ -104,14 +104,24 @@ export async function addEntry(fields) {
 /**
  * Change some fields of an entry. Only the fields you pass are written,
  * so two tabs editing different things don't clash.
- * `action` (optional) adds a line to the entry's history.
+ * `action` (optional) adds a line to the entry's history: either a word
+ * like "done", or an object like { action: 'moved', from, to }.
  */
 export function updateEntry(id, changes, action = null) {
   return db.entries.where('id').equals(id).modify((e) => {
     Object.assign(e, changes);
     e.updatedAt = Date.now();
-    if (action) e.history = [...(e.history || []), { at: e.updatedAt, action }];
+    if (action) {
+      const item = typeof action === 'string' ? { action } : action;
+      e.history = [...(e.history || []), { at: e.updatedAt, ...item }];
+    }
   });
+}
+
+/** Move an entry to another page (or another spot on the same page) without leaving a trace behind. */
+export function moveEntry(id, toWhere, order, fromWhere) {
+  const action = toWhere === fromWhere ? null : { action: 'moved', from: fromWhere, to: toWhere };
+  return updateEntry(id, { where: toWhere, order }, action);
 }
 
 /** Set a task's state: open, done or cancelled. */
@@ -133,7 +143,7 @@ export function deleteEntry(id) {
  * The original is marked and stays put; a linked copy is created at `toWhere`.
  * `newCopyId` can be passed in so the undo system knows the id in advance.
  */
-export async function moveForward(id, toWhere, kind /* 'migrated' | 'scheduled' */, newCopyId = newId()) {
+export async function moveForward(id, toWhere, kind /* 'migrated' | 'scheduled' */, newCopyId = newId(), order = undefined) {
   await db.transaction('rw', db.entries, async () => {
     const original = await db.entries.get(id);
     if (!original) return;
@@ -146,6 +156,7 @@ export async function moveForward(id, toWhere, kind /* 'migrated' | 'scheduled' 
       priority: original.priority,
       idea: original.idea,
       where: toWhere,
+      order,
     });
     copy.movedFrom = { id: original.id, where: original.where };
     copy.history = [...(original.history || []), { at: now, action: kind, from: original.where, to: toWhere }];

@@ -4,7 +4,7 @@ A personal digital bullet journal, following the Ryder Carroll method. It runs
 in your browser and keeps everything on your own computer: there are no
 accounts and no server.
 
-## What works now (v1)
+## What works now
 
 - **Today's log** opens first. Type a line and press Enter to start the next one.
 - **Bullets:** start a line with `-` for a note or `o` for an event. A line
@@ -25,6 +25,16 @@ accounts and no server.
 - **Two tabs** stay in sync and don't overwrite each other's changes.
 - **Auto-save**, plus **backup export/import** (the "backup" button), and a
   reminder when your last backup is a week old.
+- **Week view** (press `w`, or the week button): Monday to Sunday as an
+  open spread, with "Still open from earlier" in the eighth box. Type into
+  any day, click a day's name to open it, and use `[` `]` to change week.
+- **Drag and drop:** drag any entry to another day, or up and down to
+  reorder. Dragging an open task off a past day works like migrating: the
+  original stays marked `>` (or `<` if it lands on a future day) and a copy
+  appears where you drop it. Everything else simply moves.
+- **Search** (press `f`): search every entry, ignoring case and accents.
+  Filters show open tasks, events, notes, priorities or ideas. A migrated
+  task shows up once, as its latest copy. Press Enter to jump to it.
 
 The Year, Month and Lists tabs are placeholders for later phases.
 
@@ -73,7 +83,10 @@ src/
   App.svelte           tab bar, global shortcuts, tab title
   lib/
     db.js              the database: what an entry looks like, saving, migrating
-    actions.js         everything you can do to an entry (done, migrate, delete…)
+    actions.js         everything you can do to an entry (done, migrate, drag, delete…)
+    selection.svelte.js  which entry is selected + the keys that act on it
+    queries.js         database lookups shared by several screens
+    search.js          search matching, filters and highlighting
     parse.js           the - o * ! prefixes and the bullet symbols
     dates.js           date helpers ("today", next day, labels)
     app.svelte.js      shared state: current tab, today, midnight rollover
@@ -81,7 +94,11 @@ src/
     toast.svelte.js    the small message at the bottom of the screen
     backup.js          export / import / weekly reminder
   components/
-    DayView.svelte     the daily log and its keyboard shortcuts
+    DayView.svelte     the daily log
+    WeekView.svelte    the 7-day spread
+    PageHeader.svelte  the title row with ‹ today › and day/week
+    DropList.svelte    a list of entries you can drag into
+    Search.svelte      the search pop-up (f)
     EntryRow.svelte    one line in a log
     NewEntry.svelte    the line you type new entries into
     QuickAdd.svelte    the / or Cmd+K pop-up

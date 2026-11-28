@@ -7,6 +7,8 @@
   const groups = [
     ['Anywhere', [
       ['/', 'Quick add to today'],
+      ['f', 'Search everything'],
+      ['d  w', 'Day view / week view'],
       [`${mod} K`, 'Quick add to today (works even while typing)'],
       [`${mod} Z`, 'Undo the last change'],
       ['?', 'Show this list'],
@@ -21,9 +23,10 @@
     ]],
     ['Moving around', [
       ['j  k', 'Next / previous entry (or ↓ ↑)'],
-      ['[  ]', 'Previous / next day'],
+      ['[  ]', 'Previous / next day (or week)'],
       ['t', 'Jump to today'],
-      ['n', 'Type a new entry'],
+      ['n', 'Type a new entry (day view)'],
+      ['drag', 'Move an entry to another day or spot'],
     ]],
     ['On the selected entry', [
       ['x', 'Done / not done'],

@@ -2,6 +2,8 @@
   One line in a log: signifier · bullet · text · a small note on the right.
   Click the bullet to tick a task done. Double-click the text to edit it.
   Hovering (or selecting with the keyboard) shows small action buttons.
+  Drag a row by grabbing it anywhere to move it (see DropList.svelte).
+  `compact` is the smaller version used in the Week view.
 -->
 <script>
   import { untrack } from 'svelte';
@@ -17,6 +19,8 @@
     editing = false,
     scheduling = false,
     showOrigin = false, // for "still open from earlier": show which day it came from
+    compact = false, // smaller rows for the Week view: no action buttons or side notes
+    dropBefore = false, // show the "it'll land here" line above this row
     onselect,
     onedit,
     onschedule,
@@ -94,6 +98,15 @@
     if (e.key === 'Escape') { e.preventDefault(); onstopschedule?.(); }
   }
 
+  // Dragging: put the entry's id on the drag so the list it's dropped on knows what moved.
+  const draggable = $derived(act.canDrag(entry) && !editing && !scheduling);
+  let dragging = $state(false);
+  function ondragstart(e) {
+    e.dataTransfer.setData('application/x-bujo-entry', entry.id);
+    e.dataTransfer.effectAllowed = 'move';
+    dragging = true;
+  }
+
   // Buttons inside the row shouldn't also count as "select this row".
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 </script>
@@ -101,8 +114,16 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <li
   bind:this={rowEl}
+  data-id={entry.id}
   class="row {entry.type} {entry.state ?? ''}"
   class:selected
+  class:compact
+  class:dragging
+  class:drop-before={dropBefore}
+  title={compact && extra ? extra : undefined}
+  {draggable}
+  {ondragstart}
+  ondragend={() => (dragging = false)}
   onclick={() => onselect?.()}
 >
   <span class="sig" aria-label={[entry.priority && 'priority', entry.idea && 'idea'].filter(Boolean).join(', ')}>
@@ -132,11 +153,11 @@
       <button class="btn primary" onclick={confirmSchedule}>schedule</button>
       <button class="btn" onclick={() => onstopschedule?.()}>cancel</button>
     </span>
-  {:else}
+  {:else if !compact}
     <span class="extra">{extra}</span>
   {/if}
 
-  {#if !editing && !scheduling}
+  {#if !editing && !scheduling && !compact}
     <span class="actions">
       {#if isOpenTask}
         <button class="btn" title="Migrate forward a day (>)" onclick={stop(() => act.migrate(entry, app.today))}>&gt;</button>
@@ -164,6 +185,24 @@
     list-style: none;
   }
   .row.selected { background: var(--select); box-shadow: inset 2px 0 0 var(--accent); }
+  .row[draggable='true'] { cursor: grab; }
+  .row.dragging { opacity: 0.4; }
+  .row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+
+  /* Week view: tighter rows, smaller text. */
+  .row.compact {
+    grid-template-columns: 14px 18px minmax(0, 1fr);
+    min-height: var(--line);
+    font-size: 0.88rem;
+    line-height: 1.3;
+    column-gap: 2px;
+    padding: 0 4px;
+    margin: 0 -4px;
+  }
+  .row.compact .bullet { width: 18px; height: 20px; font-size: 0.85rem; }
+  .row.compact .sig { font-size: 0.75rem; }
+  .row.compact .text { padding: 2px 0; }
+  .row.compact .schedule { grid-column: 1 / -1; flex-wrap: wrap; padding: 4px 0; }
 
   .sig { font-family: var(--font-mono); color: var(--accent); font-weight: 500; text-align: center; font-size: 0.9rem; }
 

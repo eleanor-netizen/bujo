@@ -6,9 +6,11 @@
   import { onMount } from 'svelte';
   import { liveQuery } from 'dexie';
   import { db, dayWhere, getSetting, setSetting, requestPersistence } from './lib/db.js';
-  import { app, startDayWatcher, isTyping } from './lib/app.svelte.js';
+  import { app, startDayWatcher, isTyping, overlayOpen } from './lib/app.svelte.js';
   import { undo } from './lib/undo.svelte.js';
   import DayView from './components/DayView.svelte';
+  import WeekView from './components/WeekView.svelte';
+  import Search from './components/Search.svelte';
   import QuickAdd from './components/QuickAdd.svelte';
   import Help from './components/Help.svelte';
   import Toast from './components/Toast.svelte';
@@ -53,11 +55,11 @@
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      app.helpOpen = false;
+      app.helpOpen = app.searchOpen = false;
       app.quickAddOpen = true;
       return;
     }
-    if (app.quickAddOpen || app.helpOpen || isTyping(e)) return;
+    if (overlayOpen() || isTyping(e)) return;
     if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       undo();
@@ -67,6 +69,14 @@
     } else if (e.key === '?') {
       e.preventDefault();
       app.helpOpen = true;
+    } else if (mod || e.altKey) {
+      return;
+    } else if (e.key === 'f') {
+      e.preventDefault();
+      app.searchOpen = true;
+    } else if (e.key === 'd' || e.key === 'w') {
+      app.tab = 'day';
+      app.dayMode = e.key === 'd' ? 'day' : 'week';
     }
   }
 </script>
@@ -84,13 +94,14 @@
     </nav>
     <div class="tools">
       <button class="btn" onclick={() => (app.quickAddOpen = true)} title="Quick add (/ or Cmd+K)">+ add <kbd>/</kbd></button>
+      <button class="btn" onclick={() => (app.searchOpen = true)} title="Search everything (f)">search <kbd>f</kbd></button>
       <button class="btn" onclick={() => (app.helpOpen = true)} title="Keyboard shortcuts">?</button>
       <BackupMenu />
     </div>
   </header>
 
   <main class="page">
-    <div class="inner">
+    <div class="inner" class:wide={app.tab === 'day' && app.dayMode === 'week'}>
       {#if storageError}
         <p class="error">
           This browser isn't letting the journal save anything, so entries would be lost when you close the tab.
@@ -99,7 +110,9 @@
       {/if}
       <BackupReminder />
 
-      {#if app.tab === 'day'}
+      {#if app.tab === 'day' && app.dayMode === 'week'}
+        <WeekView />
+      {:else if app.tab === 'day'}
         <DayView />
       {:else if app.tab === 'year'}
         <ComingSoon title="Year" phase={3}>A 12-month grid of key dates, with the future log for months that haven't started yet.</ComingSoon>
@@ -114,6 +127,7 @@
 
 {#if app.quickAddOpen}<QuickAdd />{/if}
 {#if app.helpOpen}<Help />{/if}
+{#if app.searchOpen}<Search />{/if}
 <Toast />
 
 <style>
@@ -154,6 +168,7 @@
     padding: calc(var(--line) * 1.5) 32px calc(var(--line) * 4);
   }
   .inner { max-width: 760px; margin: 0 auto; display: grid; gap: var(--line); }
+  .inner.wide { max-width: 1240px; }
 
   .error {
     margin: 0;

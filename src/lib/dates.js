@@ -52,3 +52,33 @@ export function msUntilMidnight() {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return next - now;
 }
+
+/** The Monday of the week containing this date (weeks start on Monday). */
+export function mondayOf(key) {
+  const d = fromKey(key);
+  const daysSinceMonday = (d.getDay() + 6) % 7; // Sunday → 6, Monday → 0
+  return addDays(key, -daysSinceMonday);
+}
+
+/** The 7 date keys of the week containing this date, Monday first. */
+export function weekDays(key) {
+  const monday = mondayOf(key);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** ISO week number (the "week 48" kind, where weeks start on Monday). */
+export function weekNumber(key) {
+  const d = fromKey(key);
+  const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const firstThursday = new Date(thursday.getFullYear(), 0, 4);
+  return 1 + Math.round(((thursday - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
+}
+
+/** "23–29 November" or "30 November – 6 December" for a week. */
+export function weekRangeLabel(key) {
+  const days = weekDays(key);
+  const a = longParts(days[0]);
+  const b = longParts(days[6]);
+  if (a.month === b.month) return `${a.day}–${b.day} ${a.month}`;
+  return `${a.day} ${a.month} – ${b.day} ${b.month}`;
+}
