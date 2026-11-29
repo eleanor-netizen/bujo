@@ -3,6 +3,7 @@
   It shows a thin blue line where the entry will land, and on drop asks
   actions.drop() to do the right thing (reorder, move, or migrate).
   Pass `where` = null for a list you can drag FROM but not onto.
+  Priority (*) entries get a pale yellow highlighter stroke in every list.
 -->
 <script>
   import { db } from '../lib/db.js';
@@ -10,7 +11,7 @@
   import * as act from '../lib/actions.js';
   import EntryRow from './EntryRow.svelte';
 
-  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null, onDate = null, onDateFor = null, highlightPriority = false, yearToggle = false } = $props();
+  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null, onDate = null, onDateFor = null, highlightPriority = true, yearToggle = false } = $props();
 
   // Where the dragged entry would land: before this entry id, or 'end'.
   let dropAt = $state(null);

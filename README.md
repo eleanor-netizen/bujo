@@ -77,10 +77,9 @@ accounts and no server.
   or tick "blue" when editing a calendar line. The color is `--ink-special`
   in `src/styles.css`.
 
-- **Priority stands out on the Month and Year pages:** anything marked `*`
-  (type `* ` at the start, or select it and press `*`) gets a soft blue
-  highlighter stroke on the calendar page, the month's task list, the year
-  grid and the future log.
+- **Priority stands out:** anything marked `*` (type `* ` at the start, or
+  select it and press `*`) gets a pale yellow highlighter stroke in every
+  view: day, week, month, year grid and future log.
 
 - **Choosing what's in the year grid:** the Year view's 12-month grid shows
   only the calendar lines you pick. In the Month view, hover a line and click
