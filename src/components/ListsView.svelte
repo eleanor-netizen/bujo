@@ -1,0 +1,191 @@
+<!--
+  The Lists tab: your collections.
+
+  Left: the index (always first), then every list. Drag lists to reorder
+  them; drop an entry from anywhere onto a list's name to move it there.
+  "+ New list" asks for a name and a template.
+  Right: whichever list (or the index) is open.
+-->
+<script>
+  import { tick } from 'svelte';
+  import { liveQuery } from 'dexie';
+  import { db, listWhere } from '../lib/db.js';
+  import { app, openList } from '../lib/app.svelte.js';
+  import { TEMPLATES, createList, moveList } from '../lib/lists.js';
+  import { dropZone } from '../lib/dropzone.js';
+  import ListIndex from './ListIndex.svelte';
+  import ListPage from './ListPage.svelte';
+  import TrackerPage from './TrackerPage.svelte';
+
+  let lists = $state([]);
+  let counts = $state({});
+  $effect(() => {
+    const a = liveQuery(() => db.lists.orderBy('order').toArray()).subscribe((v) => (lists = v));
+    // How many lines each list has (for the sidebar).
+    const b = liveQuery(async () => {
+      const rows = await db.entries.where('where').startsWith('list:').toArray();
+      const c = {};
+      for (const r of rows) c[r.where] = (c[r.where] || 0) + 1;
+      return c;
+    }).subscribe((v) => (counts = v));
+    return () => { a.unsubscribe(); b.unsubscribe(); };
+  });
+
+  const open = $derived(lists.find((l) => l.id === app.listId) ?? null);
+
+  // If the open list was deleted (here or in another tab), fall back to the index.
+  // (Ask the database rather than the list above, which can lag a moment
+  // behind a list you've only just created.)
+  $effect(() => {
+    const id = app.listId;
+    if (id && !open) {
+      db.lists.get(id).then((found) => {
+        if (!found && app.listId === id) app.listId = null;
+      });
+    }
+  });
+
+  // ── New list ───────────────────────────────────────────────────────────
+  let creating = $state(false);
+  let newName = $state('');
+  let newTemplate = $state('braindump');
+  let nameBox = $state();
+
+  async function startCreate() {
+    creating = true;
+    newName = '';
+    newTemplate = 'braindump';
+    await tick(); // wait for the form to appear, then put the cursor in it
+    nameBox?.focus();
+  }
+
+  async function finishCreate() {
+    const id = await createList(newName, newTemplate);
+    creating = false;
+    openList(id);
+  }
+
+  function createKeys(e) {
+    if (e.key === 'Enter') { e.preventDefault(); finishCreate(); }
+    if (e.key === 'Escape') { e.preventDefault(); creating = false; }
+  }
+
+  // ── Reordering lists by dragging ───────────────────────────────────────
+  const LIST_DRAG = 'application/x-bujo-list';
+  let dragOver = $state(null);
+  function listDragStart(e, list) {
+    e.dataTransfer.setData(LIST_DRAG, list.id);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function listDragOver(e, list) {
+    if (!e.dataTransfer.types.includes(LIST_DRAG)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragOver = list.id;
+  }
+  async function listDrop(e, list) {
+    if (!e.dataTransfer.types.includes(LIST_DRAG)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragOver = null;
+    await moveList(e.dataTransfer.getData(LIST_DRAG), list.id, lists);
+  }
+</script>
+
+<section class="lists">
+  <aside class="side" aria-label="Lists">
+    <button class="item index" class:on={!open} onclick={() => openList(null)}>
+      <span class="glyph">≡</span><span class="name">Index</span>
+    </button>
+
+    <div class="sep"></div>
+
+    {#each lists as list (list.id)}
+      <!-- Dropping an entry on a list moves it there (not onto trackers, which hold squares, not lines). -->
+      <button
+        class="item"
+        class:on={open?.id === list.id}
+        class:before={dragOver === list.id}
+        draggable="true"
+        ondragstart={(e) => listDragStart(e, list)}
+        ondragover={(e) => listDragOver(e, list)}
+        ondragleave={() => dragOver === list.id && (dragOver = null)}
+        ondrop={(e) => listDrop(e, list)}
+        use:dropZone={list.template === 'tracker' ? null : async () => ({ where: listWhere(list.id), siblings: await db.entries.where('where').equals(listWhere(list.id)).sortBy('order') })}
+        onclick={() => openList(list.id)}
+        title={TEMPLATES[list.template].label}
+      >
+        <span class="glyph">{TEMPLATES[list.template].glyph}</span>
+        <span class="name">{list.name}</span>
+        {#if list.template !== 'tracker' && counts[listWhere(list.id)]}<span class="count">{counts[listWhere(list.id)]}</span>{/if}
+      </button>
+    {/each}
+
+    {#if creating}
+      <div class="create">
+        <input bind:this={nameBox} bind:value={newName} onkeydown={createKeys} placeholder="Name, e.g. Reading list" aria-label="New list name" />
+        {#each Object.entries(TEMPLATES) as [key, t]}
+          <label class="tpl" class:on={newTemplate === key}>
+            <input type="radio" name="template" value={key} bind:group={newTemplate} />
+            <span class="tname"><span class="glyph">{t.glyph}</span> {t.label}</span>
+            <span class="blurb">{t.blurb}</span>
+          </label>
+        {/each}
+        <div class="row">
+          <button class="btn primary" onclick={finishCreate}>create</button>
+          <button class="btn" onclick={() => (creating = false)}>cancel</button>
+        </div>
+      </div>
+    {:else}
+      <button class="btn new" onclick={startCreate}>+ New list</button>
+    {/if}
+  </aside>
+
+  <div class="main">
+    {#if !open}
+      <ListIndex {lists} {counts} />
+    {:else if open.template === 'tracker'}
+      {#key open.id}<TrackerPage list={open} />{/key}
+    {:else}
+      {#key open.id}<ListPage list={open} />{/key}
+    {/if}
+  </div>
+</section>
+
+<style>
+  .lists { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+  .side { display: grid; gap: 2px; position: sticky; top: 72px; }
+  .item {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+    padding: 5px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+    font-size: 0.98rem;
+  }
+  .item:hover { background: var(--select); }
+  .item.on { background: var(--select); box-shadow: inset 2px 0 0 var(--accent); }
+  .item.before { box-shadow: inset 0 2px 0 var(--accent); }
+  .item:global(.drop-over) { box-shadow: 0 0 0 1.5px var(--accent); }
+  .glyph { font-family: var(--font-mono); color: var(--accent); text-align: center; }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); }
+  .index .name { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; }
+  .sep { height: 1px; background: var(--rule); margin: 6px 0; }
+  .new { justify-self: start; margin-top: 8px; }
+
+  .create { display: grid; gap: 6px; margin-top: 8px; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+  .create input:not([type='radio']) { font: inherit; border: none; border-bottom: 1px solid var(--accent); outline: none; padding: 4px 0; background: transparent; }
+  .tpl { display: grid; gap: 1px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--rule); cursor: pointer; }
+  .tpl.on { border-color: var(--accent); background: var(--select); }
+  .tpl input { position: absolute; opacity: 0; pointer-events: none; }
+  .tname { font-size: 0.92rem; }
+  .blurb { font-size: 0.74rem; color: var(--ink-muted); line-height: 1.3; }
+  .row { display: flex; gap: 6px; }
+  .main { min-width: 0; }
+</style>

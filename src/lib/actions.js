@@ -136,11 +136,24 @@ export function dropTask(entry) {
   return withUndo(`Dropped “${short(entry.text)}”`, [entry.id], () => setState(entry.id, 'cancelled'), { silent: true });
 }
 
-/** Schedule ("<") an open task to a chosen day. */
-export function schedule(entry, dateKey) {
-  if (entry.type !== 'task' || entry.state !== 'open' || !dateKey) return;
+/**
+ * Can this entry be scheduled ("<")? Open tasks anywhere; and in a list
+ * (like a brain dump) any line, which becomes a task as it's sent.
+ */
+export const canSchedule = (entry) =>
+  (entry.type === 'task' && entry.state === 'open') || (entry.where.startsWith('list:') && entry.type !== 'task');
+
+/** Schedule ("<") to a chosen day, or a month (`toMonth` = "YYYY-MM") for the future log. */
+export function schedule(entry, dateKey, toMonth = null) {
+  if (!canSchedule(entry) || (!dateKey && !toMonth)) return;
   const copyId = newId();
-  return withUndo(`Scheduled for ${shortLabel(dateKey)}`, [entry.id, copyId], () => moveForward(entry.id, dayWhere(dateKey), 'scheduled', copyId));
+  const toWhere = toMonth ? monthWhere(toMonth) : dayWhere(dateKey);
+  const label = toMonth ? placeLabel(toWhere, '') : shortLabel(dateKey);
+  return withUndo(`Scheduled for ${label}`, [entry.id, copyId], async () => {
+    // A note or idea from a list is turned into a task first, then sent.
+    if (entry.type !== 'task') await setType(entry.id, 'task');
+    await moveForward(entry.id, toWhere, 'scheduled', copyId);
+  });
 }
 
 export function remove(entry) {

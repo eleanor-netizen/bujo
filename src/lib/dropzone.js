@@ -7,6 +7,7 @@
 // The function is called at drop time and says which page the entry
 // should land on, and what's already there (it goes at the end).
 // While something is dragged over it, the element gets the class "drop-over".
+// Pass null instead of a function to turn it off (e.g. tracker lists).
 
 import { db } from './db.js';
 import { app } from './app.svelte.js';
@@ -18,7 +19,7 @@ export function dropZone(node, getTarget) {
   const isEntryDrag = (e) => e.dataTransfer?.types.includes(DRAG_TYPE);
 
   function dragover(e) {
-    if (!isEntryDrag(e)) return;
+    if (!getTarget || !isEntryDrag(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     node.classList.add('drop-over');
@@ -27,7 +28,7 @@ export function dropZone(node, getTarget) {
     if (!node.contains(e.relatedTarget)) node.classList.remove('drop-over');
   }
   async function drop(e) {
-    if (!isEntryDrag(e)) return;
+    if (!getTarget || !isEntryDrag(e)) return;
     e.preventDefault();
     node.classList.remove('drop-over');
     const entry = await db.entries.get(e.dataTransfer.getData(DRAG_TYPE));

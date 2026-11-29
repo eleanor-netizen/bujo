@@ -19,7 +19,7 @@
   import Toast from './components/Toast.svelte';
   import BackupMenu from './components/BackupMenu.svelte';
   import BackupReminder from './components/BackupReminder.svelte';
-  import ComingSoon from './components/ComingSoon.svelte';
+  import ListsView from './components/ListsView.svelte';
 
   const tabs = [
     { id: 'year', label: 'Year' },
@@ -104,7 +104,7 @@
   </header>
 
   <main class="page">
-    <div class="inner" class:wide={app.tab !== 'lists' && !(app.tab === 'day' && app.dayMode === 'day')} class:widest={app.tab === 'day' && app.dayMode === 'week'}>
+    <div class="inner" class:wide={!(app.tab === 'day' && app.dayMode === 'day')} class:widest={app.tab === 'day' && app.dayMode === 'week'}>
       {#if storageError}
         <p class="error">
           This browser isn't letting the journal save anything, so entries would be lost when you close the tab.
@@ -122,7 +122,7 @@
       {:else if app.tab === 'month'}
         <MonthView />
       {:else}
-        <ComingSoon title="Lists" phase={5}>Your collections: brain dumps, progress trackers and plain checklists, plus the index.</ComingSoon>
+        <ListsView />
       {/if}
     </div>
   </main>

@@ -64,10 +64,22 @@ db.version(2).stores({
   entries: 'id, where, [state+where], updatedAt, endDate',
 });
 
+// Version 4 adds progress-tracker squares ("marks") and list ordering.
+// A mark is one filled square: tracker list + row + date. Saving each square
+// separately means two open tabs can't overwrite each other's ticks.
+//   lists: { id, name, template: 'braindump' | 'tracker' | 'plain', order,
+//            rows: [{ id, name }] (trackers), hideDone (plain lists), createdAt, updatedAt }
+//   marks: { id: "<listId>|<rowId>|<date>", listId, rowId, date, month }
+
 // Version 3 adds a lookup for repeating entries (birthdays and so on), which
 // can start years before the month you're looking at.
 db.version(3).stores({
   entries: 'id, where, [state+where], updatedAt, endDate, repeat',
+});
+
+db.version(4).stores({
+  lists: 'id, order',
+  marks: 'id, listId, [listId+month]',
 });
 
 // ─── Small helpers for the `where` strings ────────────────────────────────
@@ -76,6 +88,7 @@ export const dayWhere = (dateKey) => `day:${dateKey}`;
 export const calWhere = (dateKey) => `cal:${dateKey}`;
 export const monthWhere = (ym) => `month:${ym}`;
 export const BACKLOG = 'backlog'; // tasks that don't belong to a particular day yet
+export const listWhere = (listId) => `list:${listId}`;
 export const isDayWhere = (where) => where.startsWith('day:');
 export const dateOfWhere = (where) => where.slice(where.indexOf(':') + 1);
 

@@ -97,8 +97,25 @@ accounts and no server.
 - **Priority highlight** is pale yellow (`--highlighter-priority` in
   `src/styles.css`).
 
-The Lists tab is a placeholder for a later phase. Monthly migration (the
-"migrate month" button) comes in phase 4.
+
+
+- **Lists** (the Lists tab): your collections, in a sidebar with the
+  **index** at the top. "+ New list" asks for a name and a template:
+  - **Brain dump:** a freeform page with no dates. Select any line and press
+    `<` to send it to a day or month: it becomes a task, a copy lands there,
+    and the original stays in the brain dump marked `<`.
+  - **Progress tracker:** your habits (or anything you're counting) down the
+    side, the days of one month across the top; click a square to fill it.
+    Rows carry over month to month; ‹ › change month.
+  - **Plain list:** a checklist (☐ / ☑), with "hide done".
+  Click a list's title to rename it; drag lists in the sidebar to reorder;
+  drop an entry from anywhere onto a list's name to move it there.
+  Deleting a list asks first and can be undone.
+- **Quick-add to a list:** type `@` and part of a list's name in quick-add
+  (`/` or `Cmd+K`), pick it from the menu, or type it in full:
+  `Buy stamps @errands`.
+- **Index:** made for you: every list, and every month with entries
+  (newest first), with counts. Click to open.
 
 ## Where your journal is stored
 
@@ -158,6 +175,7 @@ src/
     undo.svelte.js     the undo history
     toast.svelte.js    the small message at the bottom of the screen
     backup.js          export / import / weekly reminder
+    lists.js           creating, renaming, deleting lists; tracker rows and squares
   components/
     DayView.svelte     the daily log
     WeekView.svelte    the 7-day spread
@@ -169,6 +187,10 @@ src/
     DropList.svelte    a list of entries you can drag into
     Search.svelte      the search pop-up (f)
     Migration.svelte   the monthly migration session
+    ListsView.svelte   the Lists tab: sidebar + the open list
+    ListIndex.svelte   the auto-generated index
+    ListPage.svelte    a brain dump or plain list
+    TrackerPage.svelte a progress tracker grid
     EntryRow.svelte    one line in a log
     NewEntry.svelte    the line you type new entries into
     QuickAdd.svelte    the / or Cmd+K pop-up

@@ -28,11 +28,26 @@ export async function withUndo(label, ids, change, { silent = false } = {}) {
   if (!silent) showToast(label, { undo: true });
 }
 
+/**
+ * For changes that aren't just entries (like deleting a whole list):
+ * the caller does the change itself and passes a function that reverses it.
+ */
+export function pushUndo(label, reverse, { silent = false } = {}) {
+  stack.push({ label, reverse });
+  if (stack.length > LIMIT) stack.shift();
+  if (!silent) showToast(label, { undo: true });
+}
+
 /** Take back the most recent change. */
 export async function undo() {
   const step = stack.pop();
   if (!step) {
     showToast('Nothing to undo');
+    return;
+  }
+  if (step.reverse) {
+    await step.reverse();
+    showToast(`Undone: ${step.label}`);
     return;
   }
   await db.transaction('rw', db.entries, async () => {

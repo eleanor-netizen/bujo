@@ -19,6 +19,7 @@ export async function exportBackup() {
     exportedAt: new Date().toISOString(),
     entries: await db.entries.toArray(),
     lists: await db.lists.toArray(),
+    marks: await db.marks.toArray(),
     settings: (await db.settings.toArray()).filter((s) => !['lastExportAt', 'backupSnoozedUntil'].includes(s.key)),
   };
 
@@ -50,7 +51,7 @@ export async function importBackup(file) {
   }
 
   const result = { added: 0, updated: 0, skipped: 0 };
-  await db.transaction('rw', db.entries, db.lists, db.settings, async () => {
+  await db.transaction('rw', db.entries, db.lists, db.marks, db.settings, async () => {
     for (const incoming of data.entries) {
       if (!incoming?.id || typeof incoming.text !== 'string' || typeof incoming.where !== 'string') {
         result.skipped++;
@@ -66,7 +67,13 @@ export async function importBackup(file) {
       }
     }
     for (const list of data.lists || []) {
-      if (list?.id && !(await db.lists.get(list.id))) await db.lists.add(list);
+      if (!list?.id) continue;
+      const existing = await db.lists.get(list.id);
+      if (!existing) await db.lists.add(list);
+      else if ((list.updatedAt || 0) > (existing.updatedAt || 0)) await db.lists.put(list);
+    }
+    for (const mark of data.marks || []) {
+      if (mark?.id && !(await db.marks.get(mark.id))) await db.marks.add(mark);
     }
     for (const s of data.settings || []) {
       if (s?.key && !(await db.settings.get(s.key))) await db.settings.add(s);

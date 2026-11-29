@@ -11,6 +11,7 @@ export const app = $state({
   viewMonth: todayKey().slice(0, 7), // the month shown in the Month view, "YYYY-MM"
   viewYear: Number(todayKey().slice(0, 4)), // the year shown in the Year view
   focusId: null, // an entry to select once it's on screen (used by search)
+  listId: null, // the list open in the Lists tab (null = the index)
   quickAddOpen: false,
   helpOpen: false,
   searchOpen: false,
@@ -21,6 +22,12 @@ export const app = $state({
 export function openMonth(ym) {
   app.viewMonth = ym;
   app.tab = 'month';
+}
+
+/** Open a list (or the index, with null) in the Lists tab. */
+export function openList(listId) {
+  app.listId = listId;
+  app.tab = 'lists';
 }
 
 /** Open a day in the Day view. */

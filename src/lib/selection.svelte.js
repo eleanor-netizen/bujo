@@ -97,7 +97,7 @@ export class EntrySelection {
       case 'x': act.toggleDone(entry); break;
       case 'c': act.toggleCancel(entry); break;
       case '>': if (this.leaves(entry)) this.selectNeighbour(); act.migrate(entry, app.today); break;
-      case '<': if (entry.type === 'task' && entry.state === 'open') this.schedulingId = entry.id; break;
+      case '<': if (act.canSchedule(entry)) this.schedulingId = entry.id; break;
       case '*': act.togglePriority(entry); break;
       case '!': act.toggleIdea(entry); break;
       case 'h': act.toggleSpecial(entry); break; // h for holiday: show it in blue

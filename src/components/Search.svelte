@@ -7,7 +7,7 @@
 <script>
   import { liveQuery } from 'dexie';
   import { db, isDayWhere, dateOfWhere } from '../lib/db.js';
-  import { app, openDay, openMonth } from '../lib/app.svelte.js';
+  import { app, openDay, openMonth, openList } from '../lib/app.svelte.js';
   import { search, FILTERS, placeLabel } from '../lib/search.js';
   import { isSpecial } from '../lib/spans.js';
 
@@ -30,6 +30,14 @@
 
   const results = $derived(search(all, query, filter));
 
+  // List names, so results say "Reading list" rather than "a list".
+  let listNames = $state({});
+  $effect(() => {
+    const sub = liveQuery(() => db.lists.toArray()).subscribe((v) => (listNames = Object.fromEntries(v.map((l) => [`list:${l.id}`, l.name]))));
+    return () => sub.unsubscribe();
+  });
+  const placeOf = (e) => listNames[e.where] ?? placeLabel(e.where, app.today, e.endDate);
+
   // Reset the highlighted result when the search changes.
   $effect(() => {
     query; filter;
@@ -48,6 +56,9 @@
     const w = entry.where;
     if (isDayWhere(w) || w.startsWith('cal:')) {
       openDay(dateOfWhere(w));
+      app.focusId = entry.id;
+    } else if (w.startsWith('list:')) {
+      openList(w.slice(5));
       app.focusId = entry.id;
     } else if (w === 'backlog') {
       app.tab = 'day';
@@ -94,7 +105,7 @@
               <span class="glyph">{r.glyph}</span>
               <span class="text">{#each r.parts as p}{#if p.match}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span>
               <span class="where">
-                {placeLabel(r.entry.where, app.today, r.entry.endDate)}{#if r.entry.repeat}&nbsp;↻{/if}{#if r.entry.movedFrom}<span class="from">&nbsp;· from {placeLabel(r.entry.movedFrom.where, app.today)}</span>{/if}
+                {placeOf(r.entry)}{#if r.entry.repeat}&nbsp;↻{/if}{#if r.entry.movedFrom}<span class="from">&nbsp;· from {placeLabel(r.entry.movedFrom.where, app.today)}</span>{/if}
               </span>
             </button>
           </li>

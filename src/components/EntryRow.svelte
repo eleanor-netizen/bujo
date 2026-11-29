@@ -12,7 +12,7 @@
 <script>
   import { untrack } from 'svelte';
   import { glyphFor } from '../lib/parse.js';
-  import { addDays, shortLabel } from '../lib/dates.js';
+  import { addDays, addMonths, shortLabel, monthLabel } from '../lib/dates.js';
   import { repeats, isSpecial, occurrenceStart } from '../lib/spans.js';
   import { placeLabel } from '../lib/places.js';
   import { app } from '../lib/app.svelte.js';
@@ -33,6 +33,7 @@
     note = null, // replaces the small grey note on the right, if given
     highlightPriority = false, // Month/Year pages: put a highlighter stroke behind * priority entries
     yearToggle = false, // Month page: show the "year" tick that puts this line in the Year grid
+    checkbox = false, // plain lists: show tasks as ☐ / ☑ instead of • / ×
     onselect,
     onedit,
     onschedule,
@@ -50,6 +51,8 @@
   const isCal = $derived(entry.where.startsWith('cal:'));
   const start = $derived(entry.where.slice(entry.where.indexOf(':') + 1));
   let scheduleDate = $state('');
+  let scheduleMonth = $state('');
+  const laterMonths = $derived(Array.from({ length: 12 }, (_, i) => addMonths(app.today.slice(0, 7), i + 1)));
   let editBox = $state();
   let dateBox = $state();
   let rowEl = $state();
@@ -71,6 +74,7 @@
   $effect(() => {
     if (scheduling) {
       scheduleDate = addDays(untrack(() => app.today), 1);
+      scheduleMonth = '';
       queueMicrotask(() => dateBox?.focus());
     }
   });
@@ -116,7 +120,7 @@
   }
 
   function confirmSchedule() {
-    act.schedule(entry, scheduleDate);
+    act.schedule(entry, scheduleMonth ? null : scheduleDate, scheduleMonth || null);
     onstopschedule?.();
   }
 
@@ -186,7 +190,7 @@
   </span>
 
   <button class="bullet" title={bulletTitle} onclick={stop(() => act.toggleDone(entry))} disabled={!isTask}>
-    {glyphFor(entry)}
+    {checkbox && isTask && (entry.state === 'open' || entry.state === 'done') ? (entry.state === 'done' ? '☑' : '☐') : glyphFor(entry)}
   </button>
 
   {#if editing}
@@ -234,7 +238,11 @@
     </span>
   {:else if scheduling}
     <span class="schedule" onclick={(e) => e.stopPropagation()}>
-      <input type="date" bind:this={dateBox} bind:value={scheduleDate} onkeydown={scheduleKeys} aria-label="Schedule for" />
+      <input type="date" bind:this={dateBox} bind:value={scheduleDate} onkeydown={scheduleKeys} oninput={() => (scheduleMonth = '')} aria-label="Schedule for" />
+      <select bind:value={scheduleMonth} onkeydown={scheduleKeys} aria-label="Or a month">
+        <option value="">or a month…</option>
+        {#each laterMonths as m}<option value={m}>{monthLabel(m)}</option>{/each}
+      </select>
       <button class="btn primary" onclick={confirmSchedule}>schedule</button>
       <button class="btn" onclick={() => onstopschedule?.()}>cancel</button>
     </span>
@@ -257,7 +265,9 @@
     <span class="actions">
       {#if isOpenTask}
         <button class="btn" title="Migrate forward a day (>)" onclick={stop(() => act.migrate(entry, app.today))}>&gt;</button>
-        <button class="btn" title="Schedule for a date (<)" onclick={stop(() => onschedule?.())}>&lt;</button>
+      {/if}
+      {#if act.canSchedule(entry)}
+        <button class="btn" title="Schedule for a date or month (<)" onclick={stop(() => onschedule?.())}>&lt;</button>
       {/if}
       {#if isCal}
         <button class="btn" title="Make it run over several days (r)" onclick={stop(() => onrange?.())}>until…</button>
@@ -398,6 +408,15 @@
   .row:hover .actions, .row.selected .actions { visibility: visible; }
 
   .schedule { display: flex; gap: 6px; align-items: center; padding-left: 8px; }
+  .schedule select {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 2px 4px;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--ink);
+  }
   .schedule input {
     font-family: var(--font-mono);
     font-size: 0.75rem;
