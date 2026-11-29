@@ -24,6 +24,7 @@
   import NewEntry from './NewEntry.svelte';
   import PageHeader from './PageHeader.svelte';
   import MiniCalendar from './MiniCalendar.svelte';
+  import { dropZone } from '../lib/dropzone.js';
 
   const days = $derived(weekDays(app.viewDate));
   const isThisWeek = $derived(days.includes(app.today));
@@ -133,12 +134,14 @@
     </div>
   </div>
 
-  <aside class="unscheduled">
+  <!-- The add line follows the list (as on the Month page); the whole column accepts drops. -->
+  <aside class="unscheduled" use:dropZone={() => ({ where: BACKLOG, siblings: backlog })}>
     <h2 class="label hl">Unscheduled</h2>
-    <div class="fill">
-      <DropList entries={backlog} where={BACKLOG} selection={sel} compact={true} emptyHint="Tasks without a day yet. Add them here, then drag them onto a day." />
-    </div>
+    <DropList entries={backlog} where={BACKLOG} selection={sel} compact={true} />
     <NewEntry where={BACKLOG} placeholder="add a task…" compact={true} />
+    {#if !backlog.length}
+      <p class="hint">Tasks without a day yet. Add them here, then drag them onto a day.</p>
+    {/if}
   </aside>
   </div>
 </section>
@@ -162,6 +165,8 @@
     border-radius: 8px;
     background: var(--paper-glass);
   }
+  .unscheduled:global(.drop-over) { border-color: var(--accent); }
+  .unscheduled .hint { margin: 4px 0 0; color: var(--ink-muted); font-size: 0.82rem; line-height: 1.35; }
   .unscheduled .label { font-family: var(--font-head); font-weight: 600; font-size: 1.35rem; line-height: 1.3; margin: 0 0 4px; align-self: flex-start; }
   .spread {
     display: grid;
