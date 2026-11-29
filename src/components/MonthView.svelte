@@ -189,6 +189,9 @@
   }
   .num:hover { color: var(--accent); }
   .today .num { color: var(--accent); font-weight: 500; }
+  /* Today's line stands out: a soft band with an accent edge, like today's box in the Week view. */
+  .line.today { background: var(--select); border-radius: 6px; box-shadow: inset 2px 0 0 var(--accent); }
+  .line.today .dow { color: var(--accent); }
   .dow { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); padding-top: 4px; }
   .items { min-width: 0; }
   .running.priority { color: var(--ink); }

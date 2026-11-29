@@ -124,6 +124,7 @@
   {/if}
 
   <div class="group">
+    <h2 class="label hl">{isToday ? "Today's log" : 'Daily log'}</h2>
     {#if !entries.length && !calendar.length}
       <p class="empty">{emptyMessage}</p>
     {/if}
