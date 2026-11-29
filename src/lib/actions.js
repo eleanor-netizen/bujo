@@ -62,6 +62,12 @@ export function editText(entry, text, cal = undefined) {
   return withUndo(label, [entry.id], () => updateEntry(entry.id, changes, 'edited'), { silent: !notes.length });
 }
 
+/** Delete just one occurrence of a repeating entry; the others stay. */
+export function skipOccurrence(entry, occurrenceDate) {
+  return withUndo(`Deleted the ${shortLabel(occurrenceDate)} one`, [entry.id], () =>
+    updateEntry(entry.id, { skipDates: [...(entry.skipDates || []), occurrenceDate] }, 'skipped one'));
+}
+
 /**
  * Delete a repeating entry from one occurrence onward: earlier ones stay.
  * (From its very first date, that's the same as deleting it.)

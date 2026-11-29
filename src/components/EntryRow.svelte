@@ -13,7 +13,7 @@
   import { untrack } from 'svelte';
   import { glyphFor } from '../lib/parse.js';
   import { addDays, shortLabel } from '../lib/dates.js';
-  import { repeats, isSpecial } from '../lib/spans.js';
+  import { repeats, isSpecial, occurrenceStart } from '../lib/spans.js';
   import { placeLabel } from '../lib/places.js';
   import { app } from '../lib/app.svelte.js';
   import * as act from '../lib/actions.js';
@@ -146,8 +146,14 @@
     deletingRequested = false;
     onstopdelete?.();
   }
+  // The date the occurrence on this row starts (for a multi-day repeat seen on its 3rd day, that's 2 days earlier).
+  const thisOccurrence = $derived(onDate ? occurrenceStart(entry, onDate) : null);
+  function deleteJustThis() {
+    act.skipOccurrence(entry, thisOccurrence);
+    closeDelete();
+  }
   function deleteFromHere() {
-    act.stopRepeating(entry, onDate ?? entry.where.slice(4));
+    act.stopRepeating(entry, thisOccurrence ?? entry.where.slice(4));
     closeDelete();
   }
   function deleteAll() {
@@ -217,8 +223,11 @@
   {#if showDeleteChoice}
     <span class="schedule" onclick={(e) => e.stopPropagation()}>
       <span class="ask">delete</span>
-      {#if onDate && onDate > start}
-        <button class="btn primary" onclick={deleteFromHere} title="Keep the earlier ones">from {shortLabel(onDate)} on</button>
+      {#if thisOccurrence}
+        <button class="btn primary" onclick={deleteJustThis} title="Only this one; the rest stay">just this one</button>
+      {/if}
+      {#if thisOccurrence && thisOccurrence > start}
+        <button class="btn" onclick={deleteFromHere} title="Keep the earlier ones">from {shortLabel(thisOccurrence)} on</button>
       {/if}
       <button class="btn" onclick={deleteAll}>every one</button>
       <button class="btn" onclick={closeDelete}>cancel</button>

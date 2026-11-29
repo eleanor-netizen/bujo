@@ -102,7 +102,7 @@
     <div class="m" use:dropZone={() => ({ where: monthWhere(m), siblings: byMonth[m].undated })}>
       <button class="name" onclick={() => openMonth(m)} title="Open {monthLabel(m)}">{monthLabel(m)}</button>
       {#if byMonth[m].dated.length}
-        <DropList entries={byMonth[m].dated} selection={selection} noteFor={(e) => dayNote(e, m)} highlightPriority={true} />
+        <DropList entries={byMonth[m].dated} selection={selection} noteFor={(e) => dayNote(e, m)} onDateFor={(e) => firstIn(e, m)} highlightPriority={true} />
       {/if}
       {#if byMonth[m].undated.length}
         <DropList entries={byMonth[m].undated} where={monthWhere(m)} selection={selection} highlightPriority={true} />

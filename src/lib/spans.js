@@ -10,6 +10,8 @@
 //                week / month / year from the first date
 //   repeatUntil  "2027-05-31": the last date a repeat may start (set when you
 //                choose "stop repeating from here")
+//   skipDates    ["2027-12-12"]: single occurrences you deleted ("just this one"),
+//                listed by the date they would have started
 //
 // Nothing is copied: the views ask these helpers "does this entry show on
 // that date?", so editing the entry once changes every occurrence.
@@ -36,6 +38,7 @@ export function startsOn(entry, dateKey) {
   if (dateKey < first) return false;
   if (!repeats(entry)) return dateKey === first;
   if (entry.repeatUntil && dateKey > entry.repeatUntil) return false;
+  if (entry.skipDates?.includes(dateKey)) return false;
 
   const [, fm, fd] = first.split('-').map(Number);
   const [y, m, d] = dateKey.split('-').map(Number);

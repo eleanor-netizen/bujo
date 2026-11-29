@@ -1,7 +1,8 @@
 <!--
   A small month calendar for the Week view's eighth box.
 
-  - Click a date to open that day.
+  - Click a date in another week to show that week; click a date in the
+    week on screen to open that day.
   - Click a week number (left column) to show that week.
   - ‹ › flip months; it starts on the month of the week you're looking at.
   - A dot marks days that have entries. Today is highlighted; the week
@@ -45,9 +46,12 @@
     return () => sub.unsubscribe();
   });
 
-  function openDay(d) {
+  // A date in another week shows that week's spread; a date in the week
+  // already on screen opens that day in the Day view.
+  function pickDate(d) {
+    const sameWeek = mondayOf(d) === viewMonday;
     app.viewDate = d;
-    app.dayMode = 'day';
+    if (sameWeek) app.dayMode = 'day';
   }
 
 </script>
@@ -78,9 +82,9 @@
                 class="day"
                 class:other={d.slice(0, 7) !== shown}
                 class:today={d === app.today}
-                onclick={() => openDay(d)}
+                onclick={() => pickDate(d)}
                 use:dropZone={async () => ({ where: dayWhere(d), siblings: await db.entries.where('where').equals(dayWhere(d)).sortBy('order') })}
-                title="Open {d}"
+                title={mondayOf(d) === viewMonday ? `Open ${d}` : `Show the week of ${d}`}
               >
                 {Number(d.slice(8))}
                 <span class="dot" class:on={busy.has(d)}></span>

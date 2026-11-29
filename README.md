@@ -28,7 +28,8 @@ accounts and no server.
 - **Week view** (press `w`, or the week button): Monday to Sunday as an
   open spread. Type into any day, click a day's name to open it, and use
   `[` `]` to change week. The eighth box is a mini month calendar: click a
-  date to open it, click a week number to show that week, and drag an
+  date in another week to show that week (or a date in this week to open
+  it), click a week number to show that week, and drag an
   entry onto any date to move it there. Dots mark days with entries.
 - **Drag and drop:** drag any entry to another day, or up and down to
   reorder. Dragging an open task off a past day works like migrating: the
@@ -62,8 +63,8 @@ accounts and no server.
   year. End it with a repeat word (`12 Mum's birthday yearly`, `1 Rent due
   monthly`, `Yoga 6pm weekly`), or double-click it / press `r` and pick from
   "repeats". It's one entry shown on each matching date, so editing it
-  changes every occurrence. Deleting one asks: stop from this date on (the
-  earlier ones stay), or delete every one. Only events and notes repeat, not
+  changes every occurrence. Deleting one asks: just this one, stop from this
+  date on (the earlier ones stay), or delete every one. Only events and notes repeat, not
   tasks. A date like the 31st falls on the last day of shorter months. The
   year grid and future log show yearly repeats every year, but weekly and
   monthly ones only in the month they start, to keep those pages calm.

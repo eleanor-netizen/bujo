@@ -10,7 +10,7 @@
   import * as act from '../lib/actions.js';
   import EntryRow from './EntryRow.svelte';
 
-  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null, onDate = null, highlightPriority = false, yearToggle = false } = $props();
+  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null, onDate = null, onDateFor = null, highlightPriority = false, yearToggle = false } = $props();
 
   // Where the dragged entry would land: before this entry id, or 'end'.
   let dropAt = $state(null);
@@ -58,7 +58,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <ul class="list" class:compact class:open-empty={where && !entries.length} class:target={dropAt !== null} class:drop-end={dropAt === 'end'} {ondragover} {ondragleave} {ondrop}>
   {#each entries as entry (entry.id)}
-    <EntryRow {...selection.rowProps(entry)} {compact} {showOrigin} note={noteFor ? noteFor(entry) : null} {onDate} {highlightPriority} {yearToggle} dropBefore={dropAt === entry.id} />
+    <EntryRow {...selection.rowProps(entry)} {compact} {showOrigin} note={noteFor ? noteFor(entry) : null} onDate={onDateFor ? onDateFor(entry) : onDate} {highlightPriority} {yearToggle} dropBefore={dropAt === entry.id} />
   {/each}
   {#if !entries.length && emptyHint}
     <li class="hint">{emptyHint}</li>
