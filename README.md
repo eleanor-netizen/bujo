@@ -116,6 +116,9 @@ accounts and no server.
   - **Progress tracker:** your habits (or anything you're counting) down the
     side, the days of one month across the top; click a square to fill it.
     Rows carry over month to month; ‹ › change month.
+  **Subheads:** in a brain dump or plain list, start a line with `# ` to
+  make it a heading (or select a line and press `#`; `.` turns it back
+  into an item). Drag headings like any line to rearrange sections.
   Click a title to rename; drag names in the sidebar to reorder; drop an
   entry from anywhere onto a list's name to move it there. Deleting asks
   first and can be undone.

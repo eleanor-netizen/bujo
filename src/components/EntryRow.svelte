@@ -175,6 +175,7 @@
   data-id={entry.id}
   class="row {entry.type} {entry.state ?? ''}"
   class:special={isSpecial(entry)}
+  class:heading={entry.type === 'heading'}
   class:selected
   class:compact
   class:dragging
@@ -351,6 +352,12 @@
 
   .text { min-width: 0; overflow-wrap: anywhere; padding: 4px 0; }
   .note .text { color: var(--ink-soft); }
+
+  /* Subheads in lists: the handwritten heading face, no bullet, a little space above. */
+  .row.heading { margin-top: calc(var(--line) * 0.5); }
+  .row.heading .bullet, .row.heading .sig { visibility: hidden; }
+  .row.heading .text { font-family: var(--font-head); font-weight: 600; font-size: 1.4rem; line-height: 1.25; }
+  .row.heading .text > span { background-image: linear-gradient(100deg, transparent 0.1em, var(--highlighter) 0.25em, var(--highlighter) calc(100% - 0.2em), transparent 100%); background-repeat: no-repeat; background-size: 100% 45%; background-position: 0 85%; }
   .special .text, .special .bullet { color: var(--ink-special); } /* birthdays and holidays in blue */
   .done .text, .migrated .text, .scheduled .text,
   .migrated .bullet, .scheduled .bullet { color: var(--ink-muted); }

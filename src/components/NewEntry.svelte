@@ -18,6 +18,7 @@
     defaultType = 'task', // calendar lines start as events
     onadd = null, // optional: handle saving yourself (the future log uses this to spot dates)
     quiet = false, // hide the bullet until you hover or type (for the month calendar's many empty lines)
+    headings = false, // lists: "# " at the start makes a subhead
   } = $props();
 
   const fresh = () => ({ type: defaultType, priority: false, idea: false });
@@ -26,7 +27,7 @@
   let pending = $state(fresh());
   let box = $state();
 
-  const glyph = $derived(pending.type === 'event' ? '○' : pending.type === 'note' ? '–' : '•');
+  const glyph = $derived(pending.type === 'heading' ? '#' : pending.type === 'event' ? '○' : pending.type === 'note' ? '–' : '•');
 
   export function focus() {
     box?.focus();
@@ -38,7 +39,7 @@
   });
 
   function oninput() {
-    value = absorbPrefixes(value, pending);
+    value = absorbPrefixes(value, pending, { headings });
   }
 
   async function onkeydown(e) {

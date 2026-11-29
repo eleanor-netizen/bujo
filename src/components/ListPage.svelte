@@ -108,7 +108,7 @@
       </p>
     {/if}
     <DropList entries={shown} where={listWhere(list.id)} selection={sel} checkbox={isPlain} />
-    <NewEntry bind:this={line} where={listWhere(list.id)} placeholder={isPlain ? 'Add an item…' : 'Add a line…'} autofocus={true} />
+    <NewEntry bind:this={line} where={listWhere(list.id)} placeholder={isPlain ? 'Add an item… (# for a subhead)' : 'Add a line… (# for a subhead)'} autofocus={true} headings={true} />
   </div>
 </section>
 

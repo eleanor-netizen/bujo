@@ -77,7 +77,7 @@
       const total = taskCount(l.id);
       return total ? `${doneCount(l.id)} of ${total} done` : 'empty';
     }
-    const n = (lines[l.id] || []).length;
+    const n = (lines[l.id] || []).filter((e) => e.type !== 'heading').length;
     const open = openCount(l.id);
     if (!n) return 'empty';
     return `${n} line${n === 1 ? '' : 's'}${open ? ` · ${open} open task${open === 1 ? '' : 's'}` : ''}`;
@@ -139,7 +139,7 @@
             {#if p.length}
               <ul>
                 {#each p as e (e.id)}
-                  <li class="{e.type} {e.state ?? ''}">
+                  <li class="{e.type} {e.state ?? ''}" class:heading={e.type === 'heading'}>
                     <span class="g">{l.template === 'plain' && isTask(e) ? (e.state === 'done' ? '☑' : '☐') : glyphFor(e)}</span>
                     <span class="t"><span class:marker={e.priority}>{e.text}</span></span>
                   </li>
@@ -190,6 +190,9 @@
   .g { font-family: var(--font-mono); font-size: 0.8rem; }
   .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note .t { color: var(--ink-soft); }
+  li.heading { grid-template-columns: 0 minmax(0, 1fr); }
+  li.heading .g { visibility: hidden; }
+  li.heading .t { font-family: var(--font-head); font-weight: 600; font-size: 1.05rem; }
   .done .t, .migrated .t, .scheduled .t { color: var(--ink-muted); }
   .cancelled .t { text-decoration: line-through; color: var(--ink-muted); }
   .meta, .none { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); }

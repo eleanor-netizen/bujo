@@ -19,6 +19,7 @@
       ['o ', 'Start an event'],
       ['* ', 'Mark as priority'],
       ['! ', 'Mark as an idea'],
+      ['# ', 'In a list: start a subhead'],
       ['Enter', 'Save and start the next line'],
       ['Esc or ↑', 'Stop typing and select entries'],
     ]],

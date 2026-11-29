@@ -105,6 +105,7 @@ export class EntrySelection {
       case '.': act.changeType(entry, 'task'); break;
       case 'o': act.changeType(entry, 'event'); break;
       case '-': act.changeType(entry, 'note'); break;
+      case '#': if (!entry.where.startsWith('list:')) return false; act.changeType(entry, 'heading'); break; // subhead (lists only)
       case 'Enter': e.preventDefault(); this.editFocus = 'text'; this.editingId = entry.id; break;
       case 'r': // set how long a calendar entry runs
         if (!entry.where.startsWith('cal:')) return false;

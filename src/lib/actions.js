@@ -141,7 +141,7 @@ export function dropTask(entry) {
  * (like a brain dump) any line, which becomes a task as it's sent.
  */
 export const canSchedule = (entry) =>
-  (entry.type === 'task' && entry.state === 'open') || (entry.where.startsWith('list:') && entry.type !== 'task');
+  (entry.type === 'task' && entry.state === 'open') || (entry.where.startsWith('list:') && entry.type !== 'task' && entry.type !== 'heading');
 
 /** Schedule ("<") to a chosen day, or a month (`toMonth` = "YYYY-MM") for the future log. */
 export function schedule(entry, dateKey, toMonth = null) {

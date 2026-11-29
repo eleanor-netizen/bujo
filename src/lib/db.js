@@ -14,7 +14,7 @@
 //
 // {
 //   id:        "e_…"              unique id
-//   type:      "task" | "event" | "note"
+//   type:      "task" | "event" | "note" | "heading" (a subhead, in lists only)
 //   text:      "Call the dentist"
 //   state:     "open" | "done" | "migrated" | "scheduled" | "cancelled"
 //              (tasks only; events and notes have state = null)

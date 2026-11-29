@@ -31,7 +31,7 @@
     const b = liveQuery(async () => {
       const rows = await db.entries.where('where').startsWith('list:').toArray();
       const c = {};
-      for (const r of rows) c[r.where] = (c[r.where] || 0) + 1;
+      for (const r of rows) if (r.type !== 'heading') c[r.where] = (c[r.where] || 0) + 1; // subheads don't count
       return c;
     }).subscribe((v) => (counts = v));
     return () => { a.unsubscribe(); b.unsubscribe(); };

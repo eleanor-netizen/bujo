@@ -35,6 +35,7 @@ export function parsePrefixes(line) {
 
 /** The bullet glyph for an entry, following the Ryder Carroll method. */
 export function glyphFor(entry) {
+  if (entry.type === 'heading') return '#'; // a subhead in a list
   if (entry.type === 'event') return '○';
   if (entry.type === 'note') return '–';
   switch (entry.state) {
@@ -54,7 +55,13 @@ export const nextType = (t) => TYPE_ORDER[(TYPE_ORDER.indexOf(t) + 1) % TYPE_ORD
  * `pending` is { type, priority, idea } and is updated in place.
  * Returns the text that should stay in the box.
  */
-export function absorbPrefixes(value, pending) {
+export function absorbPrefixes(value, pending, { headings = false } = {}) {
+  // In lists, "# " at the very start makes the line a subhead.
+  if (headings && /^#\s/.test(value)) {
+    pending.type = 'heading';
+    pending.priority = pending.idea = false;
+    return value.replace(/^#\s+/, '');
+  }
   const p = parsePrefixes(value);
   if (!p.consumed) return value;
   if (p.type) pending.type = p.type;
