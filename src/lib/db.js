@@ -75,6 +75,7 @@ db.version(3).stores({
 export const dayWhere = (dateKey) => `day:${dateKey}`;
 export const calWhere = (dateKey) => `cal:${dateKey}`;
 export const monthWhere = (ym) => `month:${ym}`;
+export const BACKLOG = 'backlog'; // tasks that don't belong to a particular day yet
 export const isDayWhere = (where) => where.startsWith('day:');
 export const dateOfWhere = (where) => where.slice(where.indexOf(':') + 1);
 

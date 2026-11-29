@@ -49,6 +49,10 @@
     if (isDayWhere(w) || w.startsWith('cal:')) {
       openDay(dateOfWhere(w));
       app.focusId = entry.id;
+    } else if (w === 'backlog') {
+      app.tab = 'day';
+      app.dayMode = 'week';
+      app.focusId = entry.id;
     } else if (w.startsWith('month:')) {
       openMonth(dateOfWhere(w));
       app.focusId = entry.id;

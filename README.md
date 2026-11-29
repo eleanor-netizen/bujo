@@ -31,6 +31,9 @@ accounts and no server.
   date in another week to show that week (or a date in this week to open
   it), click a week number to show that week, and drag an
   entry onto any date to move it there. Dots mark days with entries.
+- **Unscheduled column** (right of the Week view): tasks that don't belong
+  to a day yet. Type them in, drag them onto a day when you're ready, or
+  drag a day's task back. It's one list shared by every week.
 - **Drag and drop:** drag any entry to another day, or up and down to
   reorder. Dragging an open task off a past day works like migrating: the
   original stays marked `>` (or `<` if it lands on a future day) and a copy

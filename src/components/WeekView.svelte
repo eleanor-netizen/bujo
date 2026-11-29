@@ -3,6 +3,10 @@
   notebook (Mon–Thu on top, Fri–Sun below). The eighth box is a small
   month calendar for jumping around (see MiniCalendar.svelte).
 
+  On the right, "Unscheduled": tasks that don't belong to a day yet. It's
+  one list shared by every week, so things wait there until you drag them
+  onto a day (or drag a day's task back into it).
+
   - Type into any day's line to add to that day.
   - Drag entries between days (or up and down within one).
   - Click a day's name to open it in the Day view.
@@ -10,7 +14,7 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { dayWhere } from '../lib/db.js';
+  import { db, dayWhere, BACKLOG } from '../lib/db.js';
   import { addDays, weekDays, weekNumber, weekRangeLabel, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
   import { entriesBetween, calendarBetween } from '../lib/queries.js';
@@ -41,6 +45,13 @@
   });
 
 
+  // The unscheduled list.
+  let backlog = $state([]);
+  $effect(() => {
+    const sub = liveQuery(() => db.entries.where('where').equals(BACKLOG).sortBy('order')).subscribe((v) => (backlog = v));
+    return () => sub.unsubscribe();
+  });
+
   // Split the week's entries into one list per day.
   const byDay = $derived(
     Object.fromEntries(days.map((d) => [d, {
@@ -50,11 +61,19 @@
   );
 
   // ── Selection and keyboard ─────────────────────────────────────────────
-  const sel = new EntrySelection(() => days.flatMap((d) => [...byDay[d].cal, ...byDay[d].log]));
+  const sel = new EntrySelection(() => [...days.flatMap((d) => [...byDay[d].cal, ...byDay[d].log]), ...backlog]);
 
   $effect(() => {
     days[0];
     sel.clear();
+  });
+
+  // Coming from search: select the entry once it has loaded.
+  $effect(() => {
+    if (app.focusId && sel.rows().some((e) => e.id === app.focusId)) {
+      sel.selectedId = app.focusId;
+      app.focusId = null;
+    }
   });
 
   const go = (n) => (app.viewDate = addDays(app.viewDate, 7 * n));
@@ -91,6 +110,7 @@
     <span class="wk">week {weekNumber(app.viewDate)}</span>
   </PageHeader>
 
+  <div class="layout">
   <div class="spread">
     {#each days as d (d)}
       {@const name = dayName(d)}
@@ -112,6 +132,15 @@
       <MiniCalendar />
     </div>
   </div>
+
+  <aside class="unscheduled">
+    <h2 class="label hl">Unscheduled</h2>
+    <div class="fill">
+      <DropList entries={backlog} where={BACKLOG} selection={sel} compact={true} emptyHint="Tasks without a day yet. Add them here, then drag them onto a day." />
+    </div>
+    <NewEntry where={BACKLOG} placeholder="add a task…" compact={true} />
+  </aside>
+  </div>
 </section>
 
 <style>
@@ -119,6 +148,21 @@
   .wk { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); margin-left: 14px; font-weight: 400; }
 
   /* Two rows of four boxes, like an open notebook spread. */
+  /* The 4×2 spread, with the unscheduled column beside it. */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 18px; align-items: start; }
+  .unscheduled {
+    position: sticky;
+    top: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: calc(var(--line) * 22 + 14px);
+    padding: 8px 12px 6px;
+    border: 1px dashed var(--rule);
+    border-radius: 8px;
+    background: var(--paper-glass);
+  }
+  .unscheduled .label { font-family: var(--font-head); font-weight: 600; font-size: 1.35rem; line-height: 1.3; margin: 0 0 4px; align-self: flex-start; }
   .spread {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

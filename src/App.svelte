@@ -104,7 +104,7 @@
   </header>
 
   <main class="page">
-    <div class="inner" class:wide={app.tab !== 'lists' && !(app.tab === 'day' && app.dayMode === 'day')}>
+    <div class="inner" class:wide={app.tab !== 'lists' && !(app.tab === 'day' && app.dayMode === 'day')} class:widest={app.tab === 'day' && app.dayMode === 'week'}>
       {#if storageError}
         <p class="error">
           This browser isn't letting the journal save anything, so entries would be lost when you close the tab.
@@ -173,6 +173,7 @@
   }
   .inner { max-width: 760px; margin: 0 auto; display: grid; gap: var(--line); }
   .inner.wide { max-width: 1240px; }
+  .inner.widest { max-width: 1480px; } /* the week spread plus its unscheduled column */
 
   .error {
     margin: 0;
