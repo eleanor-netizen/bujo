@@ -15,9 +15,9 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { db, dayWhere } from '../lib/db.js';
+  import { db, dayWhere, MEAL_SLOTS, mealWhere } from '../lib/db.js';
   import { addDays, longParts } from '../lib/dates.js';
-  import { app, isTyping, overlayOpen } from '../lib/app.svelte.js';
+  import { app, isTyping, overlayOpen, openMeals } from '../lib/app.svelte.js';
   import { openBefore, calendarBetween } from '../lib/queries.js';
   import { covers, calendarNote } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
@@ -60,6 +60,15 @@
     const sub = liveQuery(() => openBefore(today)).subscribe((v) => (carried = v));
     return () => sub.unsubscribe();
   });
+
+  // This day's meals, for the quiet line under the date.
+  let dayMeals = $state([]);
+  $effect(() => {
+    const d = app.viewDate;
+    const sub = liveQuery(() => db.entries.where('where').between(`meal:${d}:`, `meal:${d}:~`).sortBy('order')).subscribe((v) => (dayMeals = v));
+    return () => sub.unsubscribe();
+  });
+  const mealsIn = (slot) => dayMeals.filter((m) => m.where === mealWhere(app.viewDate, slot));
 
   // ── Selection and keyboard ─────────────────────────────────────────────
   const sel = new EntrySelection(
@@ -117,6 +126,18 @@
     {#if parts.year !== new Date().getFullYear()}<span class="year">{parts.year}</span>{/if}
   </PageHeader>
 
+  <!-- What's planned to eat today, from the Meals tab (click to open it). -->
+  {#if dayMeals.length}
+    <button class="meals" onclick={() => openMeals(app.viewDate)} title="Open the Meals tab">
+      <span class="mlabel">meals</span>
+      {#each MEAL_SLOTS.filter((s) => mealsIn(s).length) as s, i}
+        {#if i}<span class="dot">·</span>{/if}
+        <span class="mslot">{s === 'snacks' ? 'S' : s[0].toUpperCase()}</span>
+        <span class="mtext">{mealsIn(s).map((m) => m.text).join(', ')}</span>
+      {/each}
+    </button>
+  {/if}
+
   {#if calendar.length}
     <div class="group">
       <h2 class="label hl">From the calendar</h2>
@@ -150,6 +171,25 @@
   .num { color: var(--accent); }
   .year { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-muted); margin-left: 12px; font-weight: 400; }
   .group { display: grid; gap: 4px; }
+  .meals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    align-items: baseline;
+    justify-self: start;
+    background: none;
+    border: none;
+    padding: 0;
+    margin-top: calc(var(--line) * -0.5);
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+  }
+  .meals:hover .mtext { color: var(--ink); }
+  .mlabel { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-right: 4px; }
+  .mslot { font-family: var(--font-mono); font-size: 0.68rem; color: var(--accent); }
+  .dot { color: var(--ink-muted); }
   .label { font-family: var(--font-head); font-weight: 600; font-size: 1.5rem; line-height: 1.3; margin: 0; justify-self: start; }
   .labelrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .empty { margin: 0; color: var(--ink-muted); }

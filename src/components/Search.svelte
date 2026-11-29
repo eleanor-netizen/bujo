@@ -7,7 +7,7 @@
 <script>
   import { liveQuery } from 'dexie';
   import { db, isDayWhere, dateOfWhere } from '../lib/db.js';
-  import { app, openDay, openMonth, openList } from '../lib/app.svelte.js';
+  import { app, openDay, openMonth, openList, openMeals } from '../lib/app.svelte.js';
   import { search, FILTERS, placeLabel } from '../lib/search.js';
   import { isSpecial } from '../lib/spans.js';
 
@@ -60,6 +60,8 @@
     } else if (w.startsWith('list:')) {
       openList(w.slice(5));
       app.focusId = entry.id;
+    } else if (w.startsWith('meal:')) {
+      openMeals(w.slice(5, 15));
     } else if (w === 'backlog') {
       app.tab = 'day';
       app.dayMode = 'week';

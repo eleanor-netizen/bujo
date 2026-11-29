@@ -26,6 +26,8 @@
 //                "month:2026-12"    a monthly task list / future log    (phase 3)
 //                "list:<listId>"    a collection                        (phase 5)
 //                "backlog"          not scheduled anywhere yet          (phase 5)
+//                "meal:2026-12-01:dinner"  a line in the Meals grid
+//                                   (breakfast | lunch | dinner | snacks)
 //   order:     number used to sort entries on a page (lower = higher up)
 //   movedFrom: { id, where } if this is the copy made by a migration
 //   movedTo:   { id, where } if this one was migrated/scheduled onward
@@ -89,6 +91,10 @@ export const calWhere = (dateKey) => `cal:${dateKey}`;
 export const monthWhere = (ym) => `month:${ym}`;
 export const BACKLOG = 'backlog'; // tasks that don't belong to a particular day yet
 export const listWhere = (listId) => `list:${listId}`;
+export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+export const mealWhere = (dateKey, slot) => `meal:${dateKey}:${slot}`;
+/** "meal:2026-12-01:dinner" → { date: "2026-12-01", slot: "dinner" } */
+export const parseMealWhere = (where) => ({ date: where.slice(5, 15), slot: where.slice(16) });
 export const isDayWhere = (where) => where.startsWith('day:');
 export const dateOfWhere = (where) => where.slice(where.indexOf(':') + 1);
 

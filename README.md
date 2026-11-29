@@ -99,6 +99,12 @@ accounts and no server.
 
 
 
+- **Meals** (the Meals tab): the week's meals, Monday to Sunday across and
+  breakfast / lunch / dinner / snacks down. Click a square and type; Enter
+  adds another line in the same square. Double-click a meal to change it
+  (clear it to remove it), hover for ×, drag meals between squares.
+  "copy last week" fills an empty week from the one before. Each day's
+  meals also show in a quiet line under the date on its Day page.
 - **Lists** (the Lists tab) and **Trackers** (the Trackers tab): each tab
   opens on an **overview** of cards. List cards show the latest few lines
   and how many tasks are open; tracker cards show this month's squares for
@@ -187,6 +193,8 @@ src/
     DropList.svelte    a list of entries you can drag into
     Search.svelte      the search pop-up (f)
     Migration.svelte   the monthly migration session
+    MealsView.svelte   the Meals tab grid
+    MealCell.svelte    one square of the meal grid
     ListsView.svelte   the Lists and Trackers tabs: sidebar + the open one
     ListOverview.svelte  the overview cards
     ListPage.svelte    a brain dump or plain list

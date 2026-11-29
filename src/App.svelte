@@ -11,6 +11,7 @@
   import DayView from './components/DayView.svelte';
   import WeekView from './components/WeekView.svelte';
   import MonthView from './components/MonthView.svelte';
+  import MealsView from './components/MealsView.svelte';
   import YearView from './components/YearView.svelte';
   import Search from './components/Search.svelte';
   import Migration from './components/Migration.svelte';
@@ -25,6 +26,7 @@
     { id: 'year', label: 'Year' },
     { id: 'month', label: 'Month' },
     { id: 'day', label: 'Week / Day' },
+    { id: 'meals', label: 'Meals' },
     { id: 'lists', label: 'Lists' },
     { id: 'trackers', label: 'Trackers' },
   ];
@@ -122,6 +124,8 @@
         <YearView />
       {:else if app.tab === 'month'}
         <MonthView />
+      {:else if app.tab === 'meals'}
+        <MealsView />
       {:else}
         {#key app.tab}<ListsView kind={app.tab === 'trackers' ? 'trackers' : 'lists'} />{/key}
       {/if}

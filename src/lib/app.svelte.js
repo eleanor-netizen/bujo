@@ -4,7 +4,7 @@
 import { todayKey, msUntilMidnight } from './dates.js';
 
 export const app = $state({
-  tab: 'day', // 'year' | 'month' | 'day' | 'lists' | 'trackers'
+  tab: 'day', // 'year' | 'month' | 'day' | 'meals' | 'lists' | 'trackers'
   dayMode: 'day', // inside the Week / Day tab: 'day' or 'week'
   today: todayKey(),
   viewDate: todayKey(), // the day shown in the Day view (the Week view shows the week around it)
@@ -13,6 +13,7 @@ export const app = $state({
   focusId: null, // an entry to select once it's on screen (used by search)
   listId: null, // the list open in the Lists tab (null = the overview)
   trackerId: null, // the tracker open in the Trackers tab (null = the overview)
+  mealsDate: todayKey(), // the Meals tab shows the week around this date
   quickAddOpen: false,
   helpOpen: false,
   searchOpen: false,
@@ -35,6 +36,12 @@ export function openList(listId) {
 export function openTracker(trackerId) {
   app.trackerId = trackerId;
   app.tab = 'trackers';
+}
+
+/** Open the Meals tab on the week around a date. */
+export function openMeals(dateKey) {
+  app.mealsDate = dateKey;
+  app.tab = 'meals';
 }
 
 /** Open a day in the Day view. */
@@ -62,6 +69,7 @@ export function startDayWatcher() {
     if (now !== app.today) {
       // Views that were showing "now" follow along; views showing another date stay put.
       if (app.viewDate === app.today) app.viewDate = now;
+      if (app.mealsDate === app.today) app.mealsDate = now;
       if (app.viewMonth === app.today.slice(0, 7)) app.viewMonth = now.slice(0, 7);
       if (app.viewYear === Number(app.today.slice(0, 4))) app.viewYear = Number(now.slice(0, 4));
       app.today = now;

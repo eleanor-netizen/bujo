@@ -17,5 +17,9 @@ export function placeLabel(where, today, endDate = null) {
   if (where.startsWith('month:')) return monthLabel(dateOfWhere(where));
   if (where.startsWith('list:')) return 'a list';
   if (where === 'backlog') return 'unscheduled';
+  if (where.startsWith('meal:')) {
+    const date = where.slice(5, 15);
+    return `${where.slice(16)} · ${date === today ? 'today' : shortLabel(date)}`;
+  }
   return where;
 }

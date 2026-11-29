@@ -2,7 +2,7 @@
 // Keyboard shortcuts, buttons and the quick-add box all call these, so
 // they always behave the same way. Each one can be undone.
 
-import { addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, monthWhere, isDayWhere, dateOfWhere } from './db.js';
+import { db, makeEntry, addEntry, updateEntry, setState, setType, deleteEntry, moveForward, moveEntry, newId, dayWhere, monthWhere, isDayWhere, dateOfWhere } from './db.js';
 import { addDays, addMonths, shortLabel, daysBetween, rangeLabel } from './dates.js';
 import { placeLabel } from './places.js';
 import { extractRepeat, repeats, isYearly, REPEAT_LABELS } from './spans.js';
@@ -193,6 +193,23 @@ export function toggleSpecial(entry) {
 
 export function toggleIdea(entry) {
   return withUndo('Idea', [entry.id], () => updateEntry(entry.id, { idea: !entry.idea }), { silent: true });
+}
+
+// ─── Meals ───────────────────────────────────────────────────────────────
+
+/**
+ * Fill an empty week's meal grid from the week before: each meal is copied
+ * to the same day and slot, 7 days later. One undo takes the whole lot back.
+ */
+export async function copyMealsFromLastWeek(fromEntries) {
+  const fresh = fromEntries.map((e) => {
+    const date = e.where.slice(5, 15);
+    const slot = e.where.slice(16);
+    return makeEntry({ type: 'note', text: e.text, where: `meal:${addDays(date, 7)}:${slot}`, order: e.order });
+  });
+  if (!fresh.length) return;
+  await withUndo(`Copied ${fresh.length} meal${fresh.length === 1 ? '' : 's'} from last week`, fresh.map((e) => e.id), () =>
+    db.entries.bulkAdd(fresh));
 }
 
 // ─── Drag and drop ───────────────────────────────────────────────────────
