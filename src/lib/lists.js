@@ -1,4 +1,5 @@
 // Lists (collections): brain dumps, progress trackers and plain lists.
+// Brain dumps and plain lists live in the Lists tab; trackers in the Trackers tab.
 //
 // A list's own details (name, template, tracker rows) live in the `lists`
 // table. Its lines are ordinary entries whose `where` is "list:<id>", so

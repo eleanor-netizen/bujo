@@ -4,14 +4,15 @@
 import { todayKey, msUntilMidnight } from './dates.js';
 
 export const app = $state({
-  tab: 'day', // 'year' | 'month' | 'day' | 'lists'
+  tab: 'day', // 'year' | 'month' | 'day' | 'lists' | 'trackers'
   dayMode: 'day', // inside the Week / Day tab: 'day' or 'week'
   today: todayKey(),
   viewDate: todayKey(), // the day shown in the Day view (the Week view shows the week around it)
   viewMonth: todayKey().slice(0, 7), // the month shown in the Month view, "YYYY-MM"
   viewYear: Number(todayKey().slice(0, 4)), // the year shown in the Year view
   focusId: null, // an entry to select once it's on screen (used by search)
-  listId: null, // the list open in the Lists tab (null = the index)
+  listId: null, // the list open in the Lists tab (null = the overview)
+  trackerId: null, // the tracker open in the Trackers tab (null = the overview)
   quickAddOpen: false,
   helpOpen: false,
   searchOpen: false,
@@ -24,10 +25,16 @@ export function openMonth(ym) {
   app.tab = 'month';
 }
 
-/** Open a list (or the index, with null) in the Lists tab. */
+/** Open a list (or the overview, with null) in the Lists tab. */
 export function openList(listId) {
   app.listId = listId;
   app.tab = 'lists';
+}
+
+/** Open a tracker (or the overview, with null) in the Trackers tab. */
+export function openTracker(trackerId) {
+  app.trackerId = trackerId;
+  app.tab = 'trackers';
 }
 
 /** Open a day in the Day view. */

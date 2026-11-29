@@ -1,26 +1,32 @@
 <!--
-  The Lists tab: your collections.
+  The Lists tab and the Trackers tab share this screen (`kind` says which).
 
-  Left: the index (always first), then every list. Drag lists to reorder
-  them; drop an entry from anywhere onto a list's name to move it there.
-  "+ New list" asks for a name and a template.
-  Right: whichever list (or the index) is open.
+  Left: "Overview" first, then every list (or tracker). Drag them to
+  reorder; in the Lists tab, drop an entry from anywhere onto a list's name
+  to move it there. "+ New …" asks for a name (and, for lists, a template).
+  Right: the overview of cards, or whichever one is open.
 -->
 <script>
   import { tick } from 'svelte';
   import { liveQuery } from 'dexie';
   import { db, listWhere } from '../lib/db.js';
-  import { app, openList } from '../lib/app.svelte.js';
+  import { app, openList, openTracker } from '../lib/app.svelte.js';
   import { TEMPLATES, createList, moveList } from '../lib/lists.js';
   import { dropZone } from '../lib/dropzone.js';
-  import ListIndex from './ListIndex.svelte';
+  import ListOverview from './ListOverview.svelte';
   import ListPage from './ListPage.svelte';
   import TrackerPage from './TrackerPage.svelte';
 
-  let lists = $state([]);
+  let { kind } = $props(); // 'lists' | 'trackers'
+  const isTrackers = $derived(kind === 'trackers');
+  const openOne = (id) => (isTrackers ? openTracker(id) : openList(id));
+  const openId = $derived(isTrackers ? app.trackerId : app.listId);
+  const clearOpen = () => (isTrackers ? (app.trackerId = null) : (app.listId = null));
+
+  let all = $state([]);
   let counts = $state({});
   $effect(() => {
-    const a = liveQuery(() => db.lists.orderBy('order').toArray()).subscribe((v) => (lists = v));
+    const a = liveQuery(() => db.lists.orderBy('order').toArray()).subscribe((v) => (all = v));
     // How many lines each list has (for the sidebar).
     const b = liveQuery(async () => {
       const rows = await db.entries.where('where').startsWith('list:').toArray();
@@ -31,38 +37,40 @@
     return () => { a.unsubscribe(); b.unsubscribe(); };
   });
 
-  const open = $derived(lists.find((l) => l.id === app.listId) ?? null);
+  const lists = $derived(all.filter((l) => (l.template === 'tracker') === isTrackers));
+  const open = $derived(lists.find((l) => l.id === openId) ?? null);
 
-  // If the open list was deleted (here or in another tab), fall back to the index.
+  // If the open one was deleted (here or in another tab), fall back to the overview.
   // (Ask the database rather than the list above, which can lag a moment
-  // behind a list you've only just created.)
+  // behind one you've only just created.)
   $effect(() => {
-    const id = app.listId;
+    const id = openId;
     if (id && !open) {
       db.lists.get(id).then((found) => {
-        if (!found && app.listId === id) app.listId = null;
+        if (!found && openId === id) clearOpen();
       });
     }
   });
 
-  // ── New list ───────────────────────────────────────────────────────────
+  // ── New list / tracker ─────────────────────────────────────────────────
   let creating = $state(false);
   let newName = $state('');
   let newTemplate = $state('braindump');
   let nameBox = $state();
+  const listTemplates = Object.entries(TEMPLATES).filter(([k]) => k !== 'tracker');
 
   async function startCreate() {
     creating = true;
     newName = '';
-    newTemplate = 'braindump';
+    newTemplate = isTrackers ? 'tracker' : 'braindump';
     await tick(); // wait for the form to appear, then put the cursor in it
     nameBox?.focus();
   }
 
   async function finishCreate() {
-    const id = await createList(newName, newTemplate);
+    const id = await createList(newName, isTrackers ? 'tracker' : newTemplate);
     creating = false;
-    openList(id);
+    openOne(id);
   }
 
   function createKeys(e) {
@@ -70,7 +78,7 @@
     if (e.key === 'Escape') { e.preventDefault(); creating = false; }
   }
 
-  // ── Reordering lists by dragging ───────────────────────────────────────
+  // ── Reordering by dragging ─────────────────────────────────────────────
   const LIST_DRAG = 'application/x-bujo-list';
   let dragOver = $state(null);
   function listDragStart(e, list) {
@@ -93,15 +101,14 @@
 </script>
 
 <section class="lists">
-  <aside class="side" aria-label="Lists">
-    <button class="item index" class:on={!open} onclick={() => openList(null)}>
-      <span class="glyph">≡</span><span class="name">Index</span>
+  <aside class="side" aria-label={isTrackers ? 'Trackers' : 'Lists'}>
+    <button class="item overview" class:on={!open} onclick={() => openOne(null)}>
+      <span class="glyph">▤</span><span class="name">Overview</span>
     </button>
 
     <div class="sep"></div>
 
     {#each lists as list (list.id)}
-      <!-- Dropping an entry on a list moves it there (not onto trackers, which hold squares, not lines). -->
       <button
         class="item"
         class:on={open?.id === list.id}
@@ -111,39 +118,43 @@
         ondragover={(e) => listDragOver(e, list)}
         ondragleave={() => dragOver === list.id && (dragOver = null)}
         ondrop={(e) => listDrop(e, list)}
-        use:dropZone={list.template === 'tracker' ? null : async () => ({ where: listWhere(list.id), siblings: await db.entries.where('where').equals(listWhere(list.id)).sortBy('order') })}
-        onclick={() => openList(list.id)}
+        use:dropZone={isTrackers ? null : async () => ({ where: listWhere(list.id), siblings: await db.entries.where('where').equals(listWhere(list.id)).sortBy('order') })}
+        onclick={() => openOne(list.id)}
         title={TEMPLATES[list.template].label}
       >
         <span class="glyph">{TEMPLATES[list.template].glyph}</span>
         <span class="name">{list.name}</span>
-        {#if list.template !== 'tracker' && counts[listWhere(list.id)]}<span class="count">{counts[listWhere(list.id)]}</span>{/if}
+        {#if !isTrackers && counts[listWhere(list.id)]}<span class="count">{counts[listWhere(list.id)]}</span>{/if}
       </button>
     {/each}
 
     {#if creating}
       <div class="create">
-        <input bind:this={nameBox} bind:value={newName} onkeydown={createKeys} placeholder="Name, e.g. Reading list" aria-label="New list name" />
-        {#each Object.entries(TEMPLATES) as [key, t]}
-          <label class="tpl" class:on={newTemplate === key}>
-            <input type="radio" name="template" value={key} bind:group={newTemplate} />
-            <span class="tname"><span class="glyph">{t.glyph}</span> {t.label}</span>
-            <span class="blurb">{t.blurb}</span>
-          </label>
-        {/each}
+        <input bind:this={nameBox} bind:value={newName} onkeydown={createKeys} placeholder={isTrackers ? 'Name, e.g. Habits' : 'Name, e.g. Reading list'} aria-label="Name" />
+        {#if !isTrackers}
+          {#each listTemplates as [key, t]}
+            <label class="tpl" class:on={newTemplate === key}>
+              <input type="radio" name="template" value={key} bind:group={newTemplate} />
+              <span class="tname"><span class="glyph">{t.glyph}</span> {t.label}</span>
+              <span class="blurb">{t.blurb}</span>
+            </label>
+          {/each}
+        {:else}
+          <span class="blurb">{TEMPLATES.tracker.blurb}</span>
+        {/if}
         <div class="row">
           <button class="btn primary" onclick={finishCreate}>create</button>
           <button class="btn" onclick={() => (creating = false)}>cancel</button>
         </div>
       </div>
     {:else}
-      <button class="btn new" onclick={startCreate}>+ New list</button>
+      <button class="btn new" onclick={startCreate}>+ New {isTrackers ? 'tracker' : 'list'}</button>
     {/if}
   </aside>
 
   <div class="main">
     {#if !open}
-      <ListIndex {lists} {counts} />
+      <ListOverview {kind} {lists} {counts} onopen={openOne} oncreate={startCreate} />
     {:else if open.template === 'tracker'}
       {#key open.id}<TrackerPage list={open} />{/key}
     {:else}
@@ -175,7 +186,7 @@
   .glyph { font-family: var(--font-mono); color: var(--accent); text-align: center; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .count { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); }
-  .index .name { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; }
+  .overview .name { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; }
   .sep { height: 1px; background: var(--rule); margin: 6px 0; }
   .new { justify-self: start; margin-top: 8px; }
 

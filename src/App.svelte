@@ -26,6 +26,7 @@
     { id: 'month', label: 'Month' },
     { id: 'day', label: 'Week / Day' },
     { id: 'lists', label: 'Lists' },
+    { id: 'trackers', label: 'Trackers' },
   ];
 
   let storageError = $state(false);
@@ -122,7 +123,7 @@
       {:else if app.tab === 'month'}
         <MonthView />
       {:else}
-        <ListsView />
+        {#key app.tab}<ListsView kind={app.tab === 'trackers' ? 'trackers' : 'lists'} />{/key}
       {/if}
     </div>
   </main>

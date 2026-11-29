@@ -99,23 +99,23 @@ accounts and no server.
 
 
 
-- **Lists** (the Lists tab): your collections, in a sidebar with the
-  **index** at the top. "+ New list" asks for a name and a template:
+- **Lists** (the Lists tab) and **Trackers** (the Trackers tab): each tab
+  opens on an **overview** of cards. List cards show the latest few lines
+  and how many tasks are open; tracker cards show this month's squares for
+  each row with its total. Click a card (or a name in the sidebar) to open it.
   - **Brain dump:** a freeform page with no dates. Select any line and press
     `<` to send it to a day or month: it becomes a task, a copy lands there,
     and the original stays in the brain dump marked `<`.
+  - **Plain list:** a checklist (☐ / ☑), with "hide done".
   - **Progress tracker:** your habits (or anything you're counting) down the
     side, the days of one month across the top; click a square to fill it.
     Rows carry over month to month; ‹ › change month.
-  - **Plain list:** a checklist (☐ / ☑), with "hide done".
-  Click a list's title to rename it; drag lists in the sidebar to reorder;
-  drop an entry from anywhere onto a list's name to move it there.
-  Deleting a list asks first and can be undone.
+  Click a title to rename; drag names in the sidebar to reorder; drop an
+  entry from anywhere onto a list's name to move it there. Deleting asks
+  first and can be undone.
 - **Quick-add to a list:** type `@` and part of a list's name in quick-add
   (`/` or `Cmd+K`), pick it from the menu, or type it in full:
   `Buy stamps @errands`.
-- **Index:** made for you: every list, and every month with entries
-  (newest first), with counts. Click to open.
 
 ## Where your journal is stored
 
@@ -187,8 +187,8 @@ src/
     DropList.svelte    a list of entries you can drag into
     Search.svelte      the search pop-up (f)
     Migration.svelte   the monthly migration session
-    ListsView.svelte   the Lists tab: sidebar + the open list
-    ListIndex.svelte   the auto-generated index
+    ListsView.svelte   the Lists and Trackers tabs: sidebar + the open one
+    ListOverview.svelte  the overview cards
     ListPage.svelte    a brain dump or plain list
     TrackerPage.svelte a progress tracker grid
     EntryRow.svelte    one line in a log
