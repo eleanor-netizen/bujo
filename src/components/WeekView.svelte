@@ -82,7 +82,8 @@
   };
 </script>
 
-<svelte:window {onkeydown} />
+<!-- Clicking empty space deselects (see EntrySelection.clickAway). -->
+<svelte:window {onkeydown} onclick={(e) => sel.clickAway(e)} />
 
 <section class="week">
   <PageHeader unit="week" onprev={() => go(-1)} ontoday={goToday} onnext={() => go(1)} isCurrent={isThisWeek}>

@@ -78,7 +78,8 @@
   };
 </script>
 
-<svelte:window {onkeydown} />
+<!-- Clicking empty space deselects (see EntrySelection.clickAway). -->
+<svelte:window {onkeydown} onclick={(e) => sel.clickAway(e)} />
 
 <section class="year">
   <PageHeader unit="year" onprev={() => (app.viewYear = year - 1)} ontoday={() => (app.viewYear = thisYear)} onnext={() => (app.viewYear = year + 1)} isCurrent={year === thisYear} showToggle={false} todayLabel="this year">

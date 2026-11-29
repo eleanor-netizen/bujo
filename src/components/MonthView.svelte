@@ -109,7 +109,8 @@
   const [monthName, yearNum] = $derived(monthLabel(ym).split(' '));
 </script>
 
-<svelte:window {onkeydown} />
+<!-- Clicking empty space deselects (see EntrySelection.clickAway). -->
+<svelte:window {onkeydown} onclick={(e) => sel.clickAway(e)} />
 
 <section class="month">
   <PageHeader unit="month" onprev={() => go(-1)} ontoday={goThisMonth} onnext={() => go(1)} isCurrent={isThisMonth} showToggle={false} todayLabel="this month">

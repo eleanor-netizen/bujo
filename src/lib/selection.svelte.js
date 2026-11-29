@@ -72,6 +72,18 @@ export class EntrySelection {
     };
   }
 
+  /**
+   * Clicking empty space clears the selection. Clicks on an entry, a button,
+   * a box you type in, or a pop-up don't count as "empty space".
+   */
+  clickAway(e) {
+    if (!this.selectedId || this.editingId || this.schedulingId || this.deletingId) return;
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    if (t.closest('li.row, .running, button, input, select, textarea, label, a, [role="dialog"], .toast')) return;
+    this.selectedId = null;
+  }
+
   /** Handle j/k and the keys that act on the selected entry. Returns true if the key was used. */
   handleKey(e) {
     switch (e.key) {
