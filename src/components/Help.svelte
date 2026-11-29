@@ -36,6 +36,7 @@
       ['<', 'Schedule for a date'],
       ['*  !', 'Toggle priority / idea'],
       ['h', 'Special day: show it in blue (holidays)'],
+      ['y', 'Calendar line: show it in the Year grid'],
       ['.  o  -', 'Make it a task / event / note'],
       ['Enter', 'Edit the text'],
       ['r', 'Calendar line: how many days it runs, and repeats'],

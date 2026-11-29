@@ -78,6 +78,11 @@ accounts and no server.
   highlighter stroke on the calendar page, the month's task list, the year
   grid and the future log.
 
+- **Choosing what's in the year grid:** the Year view's 12-month grid shows
+  only the calendar lines you pick. In the Month view, hover a line and click
+  `year` (or select it and press `y`, or tick "year grid" while editing).
+  Everything still appears in the future log beside it.
+
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.
 

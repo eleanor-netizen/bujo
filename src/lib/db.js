@@ -34,6 +34,7 @@
 //   repeat:    "weekly" | "monthly" | "yearly" for a repeating calendar entry
 //   repeatUntil: the last date a repeat may start, or null (see spans.js)
 //   special:   true to show it in blue, like a birthday (e.g. Easter)
+//   inYear:    true to show this calendar line in the Year view's grid
 //   history:   [{ at, action, from?, to? }]  a small log of what happened
 //   createdAt, updatedAt: timestamps (milliseconds)
 // }
@@ -111,6 +112,7 @@ export function makeEntry({ id = newId(), type = 'task', text, priority = false,
     repeat: where.startsWith('cal:') && type !== 'task' ? repeat : null,
     repeatUntil: null,
     special: false,
+    inYear: false,
     history: [{ at: now, action: 'created', to: where }],
     createdAt: now,
     updatedAt: now,

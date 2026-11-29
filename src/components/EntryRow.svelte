@@ -32,6 +32,7 @@
     dropBefore = false, // show the "it'll land here" line above this row
     note = null, // replaces the small grey note on the right, if given
     highlightPriority = false, // Month/Year pages: put a highlighter stroke behind * priority entries
+    yearToggle = false, // Month page: show the "year" tick that puts this line in the Year grid
     onselect,
     onedit,
     onschedule,
@@ -44,6 +45,7 @@
   let draftEnd = $state('');
   let draftRepeat = $state('');
   let draftSpecial = $state(false);
+  let draftInYear = $state(false);
   let endBox = $state();
   const isCal = $derived(entry.where.startsWith('cal:'));
   const start = $derived(entry.where.slice(entry.where.indexOf(':') + 1));
@@ -60,6 +62,7 @@
       draftEnd = untrack(() => entry.endDate ?? '');
       draftRepeat = untrack(() => entry.repeat ?? '');
       draftSpecial = untrack(() => !!entry.special);
+      draftInYear = untrack(() => !!entry.inYear);
       const target = untrack(() => editFocus) === 'end' ? 'end' : 'text';
       queueMicrotask(() => (target === 'end' ? endBox : editBox)?.focus());
     }
@@ -98,7 +101,7 @@
   );
 
   function finishEdit(save) {
-    if (save) act.editText(entry, draft, isCal ? { endDate: draftEnd, repeat: draftRepeat, special: draftSpecial } : undefined);
+    if (save) act.editText(entry, draft, isCal ? { endDate: draftEnd, repeat: draftRepeat, special: draftSpecial, inYear: draftInYear } : undefined);
     onstopedit?.();
   }
 
@@ -197,6 +200,10 @@
             <option value="yearly">every year</option>
           </select>
         </label>
+        <label class="until" title="Show it in the Year view's grid (y)">
+          <input type="checkbox" bind:checked={draftInYear} onkeydown={editKeys} />
+          year grid
+        </label>
         <label class="until" title="Show it in blue, like a birthday (h)">
           <input type="checkbox" bind:checked={draftSpecial} onkeydown={editKeys} />
           blue
@@ -222,8 +229,19 @@
       <button class="btn primary" onclick={confirmSchedule}>schedule</button>
       <button class="btn" onclick={() => onstopschedule?.()}>cancel</button>
     </span>
-  {:else if !compact || note}
-    <span class="extra">{extra}</span>
+  {:else if !compact || note || yearToggle}
+    <span class="extra">
+      {extra}
+      {#if yearToggle && isCal && !editing}
+        <button
+          class="yr"
+          class:on={entry.inYear}
+          aria-pressed={!!entry.inYear}
+          title={entry.inYear ? 'Shown in the Year grid. Click to hide (y)' : 'Show in the Year grid (y)'}
+          onclick={stop(() => act.toggleInYear(entry))}
+        >{entry.inYear ? '✓ year' : 'year'}</button>
+      {/if}
+    </span>
   {/if}
 
   {#if !editing && !scheduling && !showDeleteChoice && !compact}
@@ -275,7 +293,24 @@
   .row.compact .sig { font-size: 0.75rem; }
   .row.compact .text { padding: 2px 0; }
   .row.compact .schedule { grid-column: 1 / -1; flex-wrap: wrap; padding: 4px 0; }
-  .row.compact .extra { padding-left: 6px; font-size: 0.62rem; }
+  .row.compact .extra { padding-left: 6px; font-size: 0.62rem; display: flex; gap: 6px; align-items: center; }
+
+  /* The "year" tick on Month calendar lines: always visible when on, on hover when off. */
+  .yr {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    line-height: 1.3;
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink-muted);
+    cursor: pointer;
+    visibility: hidden;
+  }
+  .row:hover .yr, .row.selected .yr, .yr:focus-visible { visibility: visible; }
+  .yr:hover { color: var(--accent); border-color: var(--accent); }
+  .yr.on { visibility: visible; color: var(--accent); border-color: var(--accent); background: var(--select-solid); }
   .row.compact .editwrap { grid-column: 3 / -1; }
 
   .sig { font-family: var(--font-mono); color: var(--accent); font-weight: 500; text-align: center; font-size: 0.9rem; }

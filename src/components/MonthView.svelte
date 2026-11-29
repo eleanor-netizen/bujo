@@ -132,7 +132,7 @@
               <div class="running" class:special={isSpecial(e)} class:priority={e.priority} onclick={() => (sel.selectedId = e.id)} title="{e.text}, {spanLabel(e, d)}">↳ {e.text}</div>
             {/each}
             {#if items.length}
-              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={(e) => calNote(e, d)} onDate={d} highlightPriority={true} />
+              <DropList entries={items} where={calWhere(d)} selection={sel} compact={true} noteFor={(e) => calNote(e, d)} onDate={d} highlightPriority={true} yearToggle={true} />
             {/if}
             {#if (!items.length && !runningOn[d].length) || addingTo === d}
               <NewEntry where={calWhere(d)} defaultType="event" compact={true} quiet={!items.length} placeholder="" autofocus={addingTo === d} onleave={() => (addingTo = null)} />

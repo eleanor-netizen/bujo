@@ -15,7 +15,7 @@
   import { liveQuery } from 'dexie';
   import { calWhere, monthWhere, dateOfWhere } from '../lib/db.js';
   import { addMonths, monthLabel, monthGrid, shortLabel, rangeLabel } from '../lib/dates.js';
-  import { spanLabel, repeatLabel, startsOn, showsInOverview } from '../lib/spans.js';
+  import { spanLabel, startsOn, showsInOverview } from '../lib/spans.js';
   import { app, openMonth } from '../lib/app.svelte.js';
   import { entriesBetween, calendarBetween } from '../lib/queries.js';
   import { parsePrefixes } from '../lib/parse.js';
@@ -90,7 +90,8 @@
 
   const dayNote = (e, m) => {
     const d = firstIn(e, m) ?? dateOfWhere(e.where);
-    return [spanLabel(e, d) ?? shortLabel(d), repeatLabel(e)].filter(Boolean).join(' · ');
+    // Just the date: whether it repeats is shown on the Month page, not here (it's clutter in a log).
+    return spanLabel(e, d) ?? shortLabel(d);
   };
 </script>
 

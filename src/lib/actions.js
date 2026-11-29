@@ -35,6 +35,10 @@ export function editText(entry, text, cal = undefined) {
   const changes = {};
   const notes = [];
   if (clean && clean !== entry.text) changes.text = clean;
+  if (cal && cal.inYear !== undefined && entry.where.startsWith('cal:') && !!cal.inYear !== !!entry.inYear) {
+    changes.inYear = !!cal.inYear;
+    notes.push(cal.inYear ? 'shown in the year grid' : 'hidden from the year grid');
+  }
   if (cal && cal.special !== undefined && !!cal.special !== !!entry.special) {
     changes.special = !!cal.special;
     notes.push(cal.special ? 'marked as a special day' : 'no longer a special day');
@@ -131,6 +135,13 @@ export function changeType(entry, type) {
 
 export function togglePriority(entry) {
   return withUndo('Priority', [entry.id], () => updateEntry(entry.id, { priority: !entry.priority }), { silent: true });
+}
+
+/** Choose whether a calendar line shows in the Year view's 12-month grid. */
+export function toggleInYear(entry) {
+  if (!entry.where.startsWith('cal:')) return;
+  return withUndo(entry.inYear ? 'Hidden from the year grid' : 'Shown in the year grid', [entry.id], () =>
+    updateEntry(entry.id, { inYear: !entry.inYear }));
 }
 
 /** Mark or unmark an entry as a special day (shown in blue). */

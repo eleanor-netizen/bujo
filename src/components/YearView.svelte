@@ -14,7 +14,7 @@
   import { glyphFor } from '../lib/parse.js';
   import { app, isTyping, overlayOpen, openMonth } from '../lib/app.svelte.js';
   import { entriesBetween, calendarBetween } from '../lib/queries.js';
-  import { isMultiDay, repeats, isSpecial, occurrenceStart, firstCovered, showsInOverview } from '../lib/spans.js';
+  import { isMultiDay, repeats, isSpecial, occurrenceStart, firstCovered } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import PageHeader from './PageHeader.svelte';
   import FutureLog from './FutureLog.svelte';
@@ -36,17 +36,20 @@
 
   const SHOW = 7; // dates listed per month before "+ N more"
   const byMonth = $derived(Object.fromEntries(months.map((m) => {
-    // Calendar lines that show up this month (once each, even if they repeat
-    // weekly), in date order, each with the first date it appears.
+    // The calendar lines you ticked "year" for in the Month view, once each per
+    // month (even if they repeat weekly), in date order, with the first date
+    // each appears. (Everything else still shows in the future log.)
     const monthDates = monthGrid(m).flat().filter((d) => d.startsWith(m));
     const items = dated
-      .filter((e) => showsInOverview(e, m))
+      .filter((e) => e.inYear)
       .map((e) => ({ e, d: firstCovered(e, monthDates) }))
       .filter((x) => x.d)
       .sort((a, b) => a.d.localeCompare(b.d) || a.e.order - b.e.order);
     const open = monthTasks.filter((e) => e.where === monthWhere(m) && e.type === 'task' && e.state === 'open').length;
     return [m, { items, open }];
   })));
+
+  const anyTicked = $derived(dated.some((e) => e.inYear));
 
   // Selection covers the future log's entries (the grid is just for looking).
   let future = $state();
@@ -83,6 +86,10 @@
   </PageHeader>
 
   <div class="layout">
+    <div class="grid-wrap">
+    {#if !anyTicked}
+      <p class="hint">The grid shows only the dates you pick. In the Month view, hover a calendar line and click <span class="pill">year</span> (or select it and press <kbd>y</kbd>).</p>
+    {/if}
     <div class="grid">
       {#each months as m (m)}
         {@const info = byMonth[m]}
@@ -104,6 +111,7 @@
         </button>
       {/each}
     </div>
+    </div>
 
     <aside class="side">
       <FutureLog bind:this={future} selection={sel} />
@@ -115,6 +123,9 @@
   .year { display: grid; gap: var(--line); }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 40px; align-items: start; }
 
+  .grid-wrap { display: grid; gap: 12px; min-width: 0; }
+  .hint { margin: 0; color: var(--ink-muted); font-size: 0.9rem; max-width: 62ch; }
+  .pill { font-family: var(--font-mono); font-size: 0.68rem; border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; color: var(--ink); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .cell {
     display: flex;
