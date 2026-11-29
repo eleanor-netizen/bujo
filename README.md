@@ -108,7 +108,7 @@ accounts and no server.
 - **Lists** (the Lists tab) and **Trackers** (the Trackers tab): each tab
   opens on an **overview** of cards. List cards show the latest few lines
   and how many tasks are open; tracker cards show this month's squares for
-  each row with its total. Click a card (or a name in the sidebar) to open it.
+  each row with its total (‹ › change month; the overview and each tracker stay on the same month). Click a card (or a name in the sidebar) to open it.
   - **Brain dump:** a freeform page with no dates. Select any line and press
     `<` to send it to a day or month: it becomes a task, a copy lands there,
     and the original stays in the brain dump marked `<`.

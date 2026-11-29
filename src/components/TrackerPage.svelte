@@ -16,7 +16,8 @@
 
   let { list } = $props();
 
-  let ym = $state(app.today.slice(0, 7));
+  // The month on screen, shared with the Trackers overview.
+  const ym = $derived(app.trackerMonth);
   const days = $derived(monthGrid(ym).flat().filter((d) => d.startsWith(ym)));
   const rows = $derived(list.rows || []);
 
@@ -83,10 +84,10 @@
     <span class="kind">progress tracker</span>
     <span class="spacer"></span>
     <nav class="nav">
-      <button class="btn" onclick={() => (ym = addMonths(ym, -1))} title="Previous month">‹</button>
+      <button class="btn" onclick={() => (app.trackerMonth = addMonths(ym, -1))} title="Previous month">‹</button>
       <span class="month">{monthLabel(ym)}</span>
-      <button class="btn" onclick={() => (ym = addMonths(ym, 1))} title="Next month">›</button>
-      {#if ym !== app.today.slice(0, 7)}<button class="btn primary" onclick={() => (ym = app.today.slice(0, 7))}>this month</button>{/if}
+      <button class="btn" onclick={() => (app.trackerMonth = addMonths(ym, 1))} title="Next month">›</button>
+      {#if ym !== app.today.slice(0, 7)}<button class="btn primary" onclick={() => (app.trackerMonth = app.today.slice(0, 7))}>this month</button>{/if}
     </nav>
     {#if confirmingDelete}
       <span class="confirm">

@@ -3,7 +3,8 @@
   list or tracker, so you can see how things stand at a glance.
 
     lists:     the latest few lines, and how many tasks are still open
-    trackers:  this month's squares for each row, with its total
+    trackers:  a month's squares for each row, with its total
+               (‹ › change month, like inside a tracker)
 
   Click a card to open it.
 -->
@@ -12,7 +13,7 @@
   import { db } from '../lib/db.js';
   import { app } from '../lib/app.svelte.js';
   import { glyphFor } from '../lib/parse.js';
-  import { monthGrid, monthLabel } from '../lib/dates.js';
+  import { monthGrid, monthLabel, addMonths } from '../lib/dates.js';
   import { TEMPLATES } from '../lib/lists.js';
 
   let { kind, lists, counts, onopen, oncreate } = $props();
@@ -34,8 +35,12 @@
     return () => sub.unsubscribe();
   });
 
-  // This month's filled squares for every tracker, as a set of "listId|rowId|date".
-  const ym = $derived(app.today.slice(0, 7));
+  // The month shown on the tracker cards: shared with each tracker's own page,
+  // so opening a card keeps you in the same month.
+  const ym = $derived(app.trackerMonth);
+  const thisMonth = $derived(app.today.slice(0, 7));
+
+  // That month's filled squares for every tracker, as a set of "listId|rowId|date".
   const days = $derived(monthGrid(ym).flat().filter((d) => d.startsWith(ym)));
   let filled = $state(new Set());
   $effect(() => {
@@ -84,7 +89,15 @@
 <section class="overview">
   <header class="head">
     <h1 class="hl">{isTrackers ? 'Trackers' : 'Lists'}</h1>
-    {#if isTrackers && lists.length}<span class="sub">{monthLabel(ym)}</span>{/if}
+    {#if isTrackers && lists.length}
+      <span class="spacer"></span>
+      <nav class="nav" aria-label="Choose month">
+        <button class="btn" onclick={() => (app.trackerMonth = addMonths(ym, -1))} title="Previous month">‹</button>
+        <span class="sub">{monthLabel(ym)}</span>
+        <button class="btn" onclick={() => (app.trackerMonth = addMonths(ym, 1))} title="Next month">›</button>
+        {#if ym !== thisMonth}<button class="btn primary" onclick={() => (app.trackerMonth = thisMonth)}>this month</button>{/if}
+      </nav>
+    {/if}
   </header>
 
   {#if !lists.length}
@@ -145,7 +158,10 @@
 
 <style>
   .overview { display: grid; gap: var(--line); }
-  .head { display: flex; align-items: baseline; gap: 14px; }
+  .head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .nav { display: flex; gap: 6px; align-items: center; }
+  .nav .sub { min-width: 110px; text-align: center; }
   h1 { font-family: var(--font-head); font-size: 2.4rem; font-weight: 600; margin: 0; line-height: 1.1; }
   .sub { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
 

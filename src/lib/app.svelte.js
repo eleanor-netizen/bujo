@@ -14,6 +14,7 @@ export const app = $state({
   listId: null, // the list open in the Lists tab (null = the overview)
   trackerId: null, // the tracker open in the Trackers tab (null = the overview)
   mealsDate: todayKey(), // the Meals tab shows the week around this date
+  trackerMonth: todayKey().slice(0, 7), // the month shown in the Trackers tab (overview and each tracker)
   quickAddOpen: false,
   helpOpen: false,
   searchOpen: false,
@@ -70,6 +71,7 @@ export function startDayWatcher() {
       // Views that were showing "now" follow along; views showing another date stay put.
       if (app.viewDate === app.today) app.viewDate = now;
       if (app.mealsDate === app.today) app.mealsDate = now;
+      if (app.trackerMonth === app.today.slice(0, 7)) app.trackerMonth = now.slice(0, 7);
       if (app.viewMonth === app.today.slice(0, 7)) app.viewMonth = now.slice(0, 7);
       if (app.viewYear === Number(app.today.slice(0, 4))) app.viewYear = Number(now.slice(0, 4));
       app.today = now;
