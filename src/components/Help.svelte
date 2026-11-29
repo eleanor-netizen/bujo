@@ -22,6 +22,14 @@
       ['Enter', 'Save and start the next line'],
       ['Esc or ↑', 'Stop typing and select entries'],
     ]],
+    ['Migration session', [
+      ['m', 'Migrate to this month'],
+      ['t', 'Migrate to today'],
+      ['s', 'Schedule for a later date or month'],
+      ['d', 'Drop (cancelled, stays visible)'],
+      ['k', 'Keep open for next time'],
+      ['←', 'Back (undoes the last choice)'],
+    ]],
     ['Moving around', [
       ['j  k', 'Next / previous entry (or ↓ ↑)'],
       ['[  ]', 'Previous / next day, week, month or year'],

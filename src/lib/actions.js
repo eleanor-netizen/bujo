@@ -118,6 +118,24 @@ export function migrate(entry, today) {
   return withUndo(`Migrated to ${placeLabel(toWhere, today)}`, [entry.id, copyId], () => moveForward(entry.id, toWhere, 'migrated', copyId));
 }
 
+/**
+ * Migrate (">") or schedule ("<") an open task to a particular page, e.g.
+ * this month's task list, today, a future date or a future month. Used by
+ * the migration session. Silent: the session shows its own progress.
+ */
+export function moveTaskTo(entry, toWhere, kind /* 'migrated' | 'scheduled' */, today) {
+  if (entry.type !== 'task' || entry.state !== 'open') return;
+  const copyId = newId();
+  return withUndo(`${kind === 'scheduled' ? 'Scheduled for' : 'Migrated to'} ${placeLabel(toWhere, today)}`, [entry.id, copyId],
+    () => moveForward(entry.id, toWhere, kind, copyId), { silent: true });
+}
+
+/** Drop a task in a migration session: it's cancelled (struck through), not deleted. */
+export function dropTask(entry) {
+  if (entry.type !== 'task' || entry.state !== 'open') return;
+  return withUndo(`Dropped “${short(entry.text)}”`, [entry.id], () => setState(entry.id, 'cancelled'), { silent: true });
+}
+
 /** Schedule ("<") an open task to a chosen day. */
 export function schedule(entry, dateKey) {
   if (entry.type !== 'task' || entry.state !== 'open' || !dateKey) return;

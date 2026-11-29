@@ -15,6 +15,7 @@
   --accent: #2F5BD0;      /* signifiers, active tab */
   --ink-special: #2F5BD0; /* birthdays, holidays: anything that repeats every year */
   --highlighter: rgba(132, 170, 232, 0.38); /* soft blue marker behind headings */
+  --highlighter-priority: rgba(255, 222, 102, 0.55); /* pale yellow marker behind * priority entries */
   --select: rgba(132, 170, 232, 0.16);      /* the row the keyboard is on */
   --select-solid: #EEF2F8;                  /* the same color, not see-through */
   --warn-bg: #FFF4E5;
@@ -79,10 +80,10 @@ kbd {
   -webkit-box-decoration-break: clone;
 }
 
-/* The same marker, for running text: priority entries on the Month and
+/* A pale yellow marker for running text: priority entries on the Month and
    Year pages. No padding, so it sits neatly inside a line or a list. */
 .marker {
-  background-image: linear-gradient(100deg, transparent 0.1em, var(--highlighter) 0.25em, var(--highlighter) calc(100% - 0.2em), transparent 100%);
+  background-image: linear-gradient(100deg, transparent 0.1em, var(--highlighter-priority) 0.25em, var(--highlighter-priority) calc(100% - 0.2em), transparent 100%);
   background-repeat: no-repeat;
   background-size: 100% 55%;
   background-position: 0 85%;

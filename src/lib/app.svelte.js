@@ -14,6 +14,7 @@ export const app = $state({
   quickAddOpen: false,
   helpOpen: false,
   searchOpen: false,
+  migrationOpen: false, // the monthly migration session
 });
 
 /** Open a month in the Month view. */
@@ -30,7 +31,7 @@ export function openDay(dateKey) {
 }
 
 /** True while any pop-up is open, so page shortcuts stay out of the way. */
-export const overlayOpen = () => app.quickAddOpen || app.helpOpen || app.searchOpen;
+export const overlayOpen = () => app.quickAddOpen || app.helpOpen || app.searchOpen || app.migrationOpen;
 
 /**
  * Keep `app.today` correct without a page refresh.

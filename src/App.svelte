@@ -13,6 +13,7 @@
   import MonthView from './components/MonthView.svelte';
   import YearView from './components/YearView.svelte';
   import Search from './components/Search.svelte';
+  import Migration from './components/Migration.svelte';
   import QuickAdd from './components/QuickAdd.svelte';
   import Help from './components/Help.svelte';
   import Toast from './components/Toast.svelte';
@@ -130,6 +131,7 @@
 {#if app.quickAddOpen}<QuickAdd />{/if}
 {#if app.helpOpen}<Help />{/if}
 {#if app.searchOpen}<Search />{/if}
+{#if app.migrationOpen}<Migration />{/if}
 <Toast />
 
 <style>

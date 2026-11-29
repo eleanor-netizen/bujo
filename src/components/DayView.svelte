@@ -135,7 +135,10 @@
 
   {#if carried.length}
     <div class="group">
-      <h2 class="label hl">Still open from earlier</h2>
+      <div class="labelrow">
+        <h2 class="label hl">Still open from earlier</h2>
+        <button class="btn" onclick={() => (app.migrationOpen = true)} title="Decide on each one, one at a time">migrate…</button>
+      </div>
       <DropList entries={carried} selection={sel} showOrigin={true} />
     </div>
   {/if}
@@ -147,5 +150,6 @@
   .year { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-muted); margin-left: 12px; font-weight: 400; }
   .group { display: grid; gap: 4px; }
   .label { font-family: var(--font-head); font-weight: 600; font-size: 1.5rem; line-height: 1.3; margin: 0; justify-self: start; }
+  .labelrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .empty { margin: 0; color: var(--ink-muted); }
 </style>

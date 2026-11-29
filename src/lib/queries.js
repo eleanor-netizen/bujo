@@ -34,6 +34,30 @@ export async function calendarBetween(from, to) {
   return [...earlier, ...starting].sort((a, b) => a.order - b.order);
 }
 
+/**
+ * Everything a migration session walks through: every open task from
+ *   - day pages before today (including earlier this month),
+ *   - calendar lines before today, and
+ *   - the task lists of months that have ended,
+ * oldest first. This month's own task list isn't included: it's already here.
+ */
+export async function tasksToMigrate(today) {
+  const thisMonth = today.slice(0, 7);
+  const ranges = [
+    ['day:', `day:${today}`],
+    ['cal:', `cal:${today}`],
+    ['month:', `month:${thisMonth}`],
+  ];
+  const found = [];
+  for (const [lo, hi] of ranges) {
+    found.push(...(await db.entries.where('[state+where]').between(['open', lo], ['open', hi]).toArray()));
+  }
+  const dateOf = (e) => e.where.slice(e.where.indexOf(':') + 1);
+  return found
+    .filter((e) => e.type === 'task')
+    .sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || a.order - b.order);
+}
+
 /** All entries whose page is between two `where` strings (both included), in page order. */
 export async function entriesBetween(fromWhere, toWhere) {
   const rows = await db.entries.where('where').between(fromWhere, toWhere, true, true).toArray();

@@ -84,6 +84,17 @@ accounts and no server.
   `year` (or select it and press `y`, or tick "year grid" while editing).
   Everything still appears in the future log beside it.
 
+- **Monthly migration:** click "migrate month…" in the Month view (or
+  "migrate…" next to "Still open from earlier" in the Day view). It goes
+  through every open task from before today, oldest first, one at a time:
+  `m` migrate to this month's tasks, `t` migrate to today, `s` schedule for
+  a later date or month, `d` drop (cancelled: struck through, still visible
+  where it was), `k` keep open for next time, `←` back (undoes the last
+  choice), `Esc` pause. It never runs by itself; during the first week of a
+  month the Month view shows a gentle note until you've done a session.
+- **Priority highlight** is pale yellow (`--highlighter-priority` in
+  `src/styles.css`).
+
 The Lists tab is a placeholder for a later phase. Monthly migration (the
 "migrate month" button) comes in phase 4.
 
@@ -155,6 +166,7 @@ src/
     PageHeader.svelte  the title row with ‹ today › and day/week
     DropList.svelte    a list of entries you can drag into
     Search.svelte      the search pop-up (f)
+    Migration.svelte   the monthly migration session
     EntryRow.svelte    one line in a log
     NewEntry.svelte    the line you type new entries into
     QuickAdd.svelte    the / or Cmd+K pop-up

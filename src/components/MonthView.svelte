@@ -14,10 +14,10 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { db, calWhere, monthWhere } from '../lib/db.js';
+  import { db, calWhere, monthWhere, getSetting } from '../lib/db.js';
   import { addMonths, monthLabel, monthGrid, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen, openDay } from '../lib/app.svelte.js';
-  import { calendarBetween } from '../lib/queries.js';
+  import { calendarBetween, tasksToMigrate } from '../lib/queries.js';
   import { covers, startsOn, spanLabel, repeatLabel, isSpecial } from '../lib/spans.js';
   import { EntrySelection } from '../lib/selection.svelte.js';
   import { dropZone } from '../lib/dropzone.js';
@@ -73,6 +73,18 @@
     }
   });
 
+  // A gentle note at the start of a month: never starts a session by itself.
+  let waiting = $state(0);
+  let migratedThisMonth = $state(true);
+  $effect(() => {
+    const today = app.today;
+    const sub = liveQuery(async () => ({
+      n: (await tasksToMigrate(today)).length,
+      done: (await getSetting('lastMigrationMonth')) === today.slice(0, 7),
+    })).subscribe((v) => { waiting = v.n; migratedThisMonth = v.done; });
+    return () => sub.unsubscribe();
+  });
+
   const go = (n) => (app.viewMonth = addMonths(ym, n));
   const goThisMonth = () => (app.viewMonth = app.today.slice(0, 7));
 
@@ -103,9 +115,17 @@
   <PageHeader unit="month" onprev={() => go(-1)} ontoday={goThisMonth} onnext={() => go(1)} isCurrent={isThisMonth} showToggle={false} todayLabel="this month">
     <span class="hl">{monthName}</span> <span class="year">{yearNum}</span>
     {#snippet extra()}
-      <button class="btn" disabled title="Monthly migration comes in phase 4">migrate month…</button>
+      <button class="btn" onclick={() => (app.migrationOpen = true)} title="Go through every open task from before today, one at a time">migrate month…</button>
     {/snippet}
   </PageHeader>
+
+  <!-- Only during the first week of the month, and only until you've done a session this month. -->
+  {#if isThisMonth && waiting && !migratedThisMonth && Number(app.today.slice(8)) <= 7}
+    <p class="nudge">
+      A new month. {waiting} open task{waiting === 1 ? '' : 's'} from before today {waiting === 1 ? 'is' : 'are'} waiting for a decision whenever you're ready.
+      <button class="btn primary" onclick={() => (app.migrationOpen = true)}>start migration</button>
+    </p>
+  {/if}
 
   <div class="spread">
     <!-- The calendar page -->
@@ -161,6 +181,7 @@
   .month { display: grid; gap: var(--line); }
   .year { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-muted); margin-left: 6px; font-weight: 400; }
 
+  .nudge { margin: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; font-size: 0.92rem; color: var(--ink-soft); }
   .spread { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 
   /* One line per date, like the left page of a monthly log. */
