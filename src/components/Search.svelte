@@ -6,8 +6,8 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { db, isDayWhere, dateOfWhere } from '../lib/db.js';
-  import { app, openDay, openMonth, openList, openMeals } from '../lib/app.svelte.js';
+  import { db } from '../lib/db.js';
+  import { app, openEntry } from '../lib/app.svelte.js';
   import { search, FILTERS, placeLabel } from '../lib/search.js';
   import { isSpecial } from '../lib/spans.js';
 
@@ -53,25 +53,10 @@
   }
 
   function open(entry) {
-    const w = entry.where;
-    if (isDayWhere(w) || w.startsWith('cal:')) {
-      openDay(dateOfWhere(w));
-      app.focusId = entry.id;
-    } else if (w.startsWith('list:')) {
-      openList(w.slice(5));
-      app.focusId = entry.id;
-    } else if (w.startsWith('meal:')) {
-      openMeals(w.slice(5, 15));
-    } else if (w === 'backlog') {
-      app.tab = 'day';
-      app.dayMode = 'week';
-      app.focusId = entry.id;
-    } else if (w.startsWith('month:')) {
-      openMonth(dateOfWhere(w));
-      app.focusId = entry.id;
-    }
+    openEntry(entry);
     close();
   }
+
 
   function onkeydown(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); }

@@ -52,6 +52,19 @@ export function openDay(dateKey) {
   app.dayMode = 'day';
 }
 
+/** Go to wherever an entry lives and select it there (used by search and the Ideas page). */
+export function openEntry(entry) {
+  const w = entry.where;
+  const date = w.slice(w.indexOf(':') + 1, w.indexOf(':') + 11);
+  if (w.startsWith('day:') || w.startsWith('cal:')) openDay(date);
+  else if (w.startsWith('list:')) openList(w.slice(5));
+  else if (w.startsWith('meal:')) return openMeals(w.slice(5, 15));
+  else if (w.startsWith('month:')) openMonth(w.slice(6, 13));
+  else if (w === 'backlog') { app.tab = 'day'; app.dayMode = 'week'; }
+  else return;
+  app.focusId = entry.id;
+}
+
 /** True while any pop-up is open, so page shortcuts stay out of the way. */
 export const overlayOpen = () => app.quickAddOpen || app.helpOpen || app.searchOpen || app.migrationOpen;
 

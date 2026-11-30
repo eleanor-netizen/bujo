@@ -34,6 +34,7 @@
     highlightPriority = false, // Month/Year pages: put a highlighter stroke behind * priority entries
     yearToggle = false, // Month page: show the "year" tick that puts this line in the Year grid
     checkbox = false, // checklists: show tasks as ☐ / ☑ instead of • / ×
+    onnoteclick = null, // makes the grey note on the right a link (the Ideas page: "go to where it was written")
     onselect,
     onedit,
     onschedule,
@@ -249,7 +250,7 @@
     </span>
   {:else if !compact || note || yearToggle}
     <span class="extra">
-      {extra}
+      {#if onnoteclick}<button class="notelink" onclick={stop(onnoteclick)} title="Go to where this was written">{extra} →</button>{:else}{extra}{/if}
       {#if yearToggle && isCal && !editing}
         <button
           class="yr"
@@ -262,7 +263,8 @@
     </span>
   {/if}
 
-  {#if !editing && !scheduling && !showDeleteChoice && !compact}
+  <!-- Hover buttons (hidden where the note on the right is a link, so they don't cover it). -->
+  {#if !editing && !scheduling && !showDeleteChoice && !compact && !onnoteclick}
     <span class="actions">
       {#if isOpenTask}
         <button class="btn" title="Migrate forward a day (>)" onclick={stop(() => act.migrate(entry, app.today))}>&gt;</button>
@@ -313,6 +315,8 @@
   .row.compact .sig { font-size: 0.75rem; }
   .row.compact .text { padding: 2px 0; }
   .row.compact .schedule { grid-column: 1 / -1; flex-wrap: wrap; padding: 4px 0; }
+  .notelink { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+  .notelink:hover { color: var(--accent); text-decoration: underline; }
   .row.compact .extra { padding-left: 6px; font-size: 0.62rem; display: flex; gap: 6px; align-items: center; }
 
   /* The "year" tick on Month calendar lines: always visible when on, on hover when off. */

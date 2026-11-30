@@ -14,6 +14,7 @@
   import { TEMPLATES, createList, moveList } from '../lib/lists.js';
   import { dropZone } from '../lib/dropzone.js';
   import ListOverview from './ListOverview.svelte';
+  import IdeasPage from './IdeasPage.svelte';
   import ListPage from './ListPage.svelte';
   import TrackerPage from './TrackerPage.svelte';
 
@@ -39,13 +40,21 @@
 
   const lists = $derived(all.filter((l) => (l.template === 'tracker') === isTrackers));
   const open = $derived(lists.find((l) => l.id === openId) ?? null);
+  const showIdeas = $derived(!isTrackers && openId === 'ideas'); // the Ideas page (not a real list)
+
+  // How many ideas there are, for the sidebar.
+  let ideaCount = $state(0);
+  $effect(() => {
+    const sub = liveQuery(() => db.entries.filter((e) => !!e.idea && !e.movedTo).count()).subscribe((n) => (ideaCount = n));
+    return () => sub.unsubscribe();
+  });
 
   // If the open one was deleted (here or in another tab), fall back to the overview.
   // (Ask the database rather than the list above, which can lag a moment
   // behind one you've only just created.)
   $effect(() => {
     const id = openId;
-    if (id && !open) {
+    if (id && id !== 'ideas' && !open) {
       db.lists.get(id).then((found) => {
         if (!found && openId === id) clearOpen();
       });
@@ -102,9 +111,16 @@
 
 <section class="lists">
   <aside class="side" aria-label={isTrackers ? 'Trackers' : 'Lists'}>
-    <button class="item overview" class:on={!open} onclick={() => openOne(null)}>
+    <button class="item overview" class:on={!open && !showIdeas} onclick={() => openOne(null)}>
       <span class="glyph">▤</span><span class="name">Overview</span>
     </button>
+    {#if !isTrackers}
+      <!-- Builds itself from every line marked ! -->
+      <button class="item auto" class:on={showIdeas} onclick={() => openList('ideas')} title="Every line marked ! in your journal">
+        <span class="glyph">!</span><span class="name">Ideas</span>
+        {#if ideaCount}<span class="count">{ideaCount}</span>{/if}
+      </button>
+    {/if}
 
     <div class="sep"></div>
 
@@ -153,7 +169,9 @@
   </aside>
 
   <div class="main">
-    {#if !open}
+    {#if showIdeas}
+      <IdeasPage />
+    {:else if !open}
       <ListOverview {kind} {lists} {counts} onopen={openOne} oncreate={startCreate} />
     {:else if open.template === 'tracker'}
       {#key open.id}<TrackerPage list={open} />{/key}
@@ -186,7 +204,7 @@
   .glyph { font-family: var(--font-mono); color: var(--accent); text-align: center; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .count { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); }
-  .overview .name { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; }
+  .overview .name, .auto .name { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; }
   .sep { height: 1px; background: var(--rule); margin: 6px 0; }
   .new { justify-self: start; margin-top: 8px; }
 

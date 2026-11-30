@@ -127,6 +127,10 @@ accounts and no server.
   Click a title to rename; drag names in the sidebar to reorder; drop an
   entry from anywhere onto a list's name to move it there. Deleting asks
   first and can be undone.
+- **Ideas** (in the Lists tab, under Overview): every line marked `!`
+  anywhere in the journal, newest first and grouped by month. Click the
+  grey note on the right to go to where it was written. Select one and press
+  `!` to take it off the list (it stays where it was, without the mark).
 - **Quick-add to a list:** type `@` and part of a list's name in quick-add
   (`/` or `Cmd+K`), pick it from the menu, or type it in full:
   `Buy stamps @errands`.
@@ -205,6 +209,7 @@ src/
     MealCell.svelte    one square of the meal grid
     ListsView.svelte   the Lists and Trackers tabs: sidebar + the open one
     ListOverview.svelte  the overview cards
+    IdeasPage.svelte   every line marked ! in one place
     ListPage.svelte    a brain dump or checklist
     TrackerPage.svelte a progress tracker grid
     EntryRow.svelte    one line in a log
