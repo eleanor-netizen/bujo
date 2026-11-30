@@ -71,8 +71,17 @@
   const mealsIn = (slot) => dayMeals.filter((m) => m.where === mealWhere(app.viewDate, slot));
 
   // ── Selection and keyboard ─────────────────────────────────────────────
+  // The day's entries, sorted into the page's sections (display only: they
+  // all still live on this day, so an event typed here isn't added to the
+  // monthly calendar).
+  const isNoteLike = (e) => e.type === 'note' || (e.idea && e.type !== 'event');
+  const dayEvents = $derived(entries.filter((e) => e.type === 'event'));
+  const dayNotes = $derived(entries.filter((e) => e.type !== 'event' && isNoteLike(e)));
+  const dayTasks = $derived(entries.filter((e) => e.type !== 'event' && !isNoteLike(e)));
+  let notesLine = $state();
+
   const sel = new EntrySelection(
-    () => [...calendar, ...entries, ...carried], // on-screen order
+    () => [...calendar, ...dayEvents, ...dayTasks, ...dayNotes, ...carried], // on-screen order
     (entry) => carried.some((c) => c.id === entry.id), // migrated "earlier" tasks leave the view
   );
 
@@ -84,7 +93,7 @@
 
   // Coming from search: select the entry once it has loaded.
   $effect(() => {
-    if (app.focusId && [...calendar, ...entries, ...carried].some((e) => e.id === app.focusId)) {
+    if (app.focusId && sel.rows().some((e) => e.id === app.focusId)) {
       sel.selectedId = app.focusId;
       app.focusId = null;
     }
@@ -94,7 +103,7 @@
   const goToday = () => (app.viewDate = app.today);
 
   function leaveNewEntry() {
-    const last = entries.at(-1) ?? calendar.at(-1) ?? carried[0];
+    const last = dayTasks.at(-1) ?? dayEvents.at(-1) ?? calendar.at(-1) ?? dayNotes[0] ?? carried[0];
     if (last) sel.selectedId = last.id;
   }
 
@@ -138,21 +147,35 @@
     </button>
   {/if}
 
-  {#if calendar.length}
+  <!-- Events: lines from the monthly calendar, then events added to this day. -->
+  {#if calendar.length || dayEvents.length}
     <div class="group">
       <h2 class="label hl">From the calendar</h2>
-      <DropList entries={calendar} selection={sel} noteFor={calNote} onDate={app.viewDate} />
+      {#if calendar.length}
+        <DropList entries={calendar} selection={sel} noteFor={calNote} onDate={app.viewDate} />
+      {/if}
+      {#if dayEvents.length}
+        <DropList entries={dayEvents} where={dayWhere(app.viewDate)} selection={sel} />
+      {/if}
     </div>
   {/if}
 
+  <!-- Tasks. (Type "o " for an event or "- " for a note here too: it goes to its own section.) -->
   <div class="group">
     <h2 class="label hl">{isToday ? "Today's log" : 'Daily log'}</h2>
     {#if !entries.length && !calendar.length}
       <p class="empty">{emptyMessage}</p>
     {/if}
-    <DropList {entries} where={dayWhere(app.viewDate)} selection={sel} />
+    <DropList entries={dayTasks} where={dayWhere(app.viewDate)} selection={sel} />
     <!-- Start with the cursor on the new-entry line, unless we came from search to look at a specific entry. -->
     <NewEntry bind:this={newEntry} where={dayWhere(app.viewDate)} onleave={leaveNewEntry} autofocus={!app.focusId} />
+  </div>
+
+  <!-- Notes and ideas (anything marked !, except events). -->
+  <div class="group">
+    <h2 class="label hl">Notes</h2>
+    <DropList entries={dayNotes} where={dayWhere(app.viewDate)} selection={sel} />
+    <NewEntry bind:this={notesLine} where={dayWhere(app.viewDate)} defaultType="note" placeholder="Add a note…" onleave={leaveNewEntry} />
   </div>
 
   {#if carried.length}

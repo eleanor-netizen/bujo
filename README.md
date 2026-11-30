@@ -7,6 +7,11 @@ accounts and no server.
 ## What works now
 
 - **Today's log** opens first. Type a line and press Enter to start the next one.
+  The day page sorts itself into sections: **From the calendar** (calendar
+  lines and any events added to the day), **Today's log** (tasks), and
+  **Notes** (notes, and anything marked `!` as an idea). Type `o ` or `- `
+  in the log and the line goes to its own section; the Notes section has
+  its own add line too.
 - **Bullets:** start a line with `-` for a note or `o` for an event. A line
   with no prefix (or `.`) is a task. Add `*` for priority or `!` for an idea.
   These prefixes can be combined, e.g. `* o Dinner`.
