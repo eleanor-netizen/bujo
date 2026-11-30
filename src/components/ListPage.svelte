@@ -1,12 +1,12 @@
 <!--
-  A brain dump or plain list.
+  A brain dump or checklist.
 
   Brain dump: a freeform rapid log with no dates. Prefixes, signifiers,
   keyboard moves and dragging work like a day page. Select a line and press
   < (or click <) to send it to a day or month: it becomes a task, a copy
   lands there, and the original stays here marked <.
 
-  Plain list: a simple checklist (☐ / ☑). "hide done" tucks away finished items.
+  Checklist: tick things off (☐ / ☑). "hide done" tucks away finished items.
 
   Click the title to rename the list.
 -->

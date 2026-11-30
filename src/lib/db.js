@@ -70,7 +70,7 @@ db.version(2).stores({
 // A mark is one filled square: tracker list + row + date. Saving each square
 // separately means two open tabs can't overwrite each other's ticks.
 //   lists: { id, name, template: 'braindump' | 'tracker' | 'plain', order,
-//            rows: [{ id, name }] (trackers), hideDone (plain lists), createdAt, updatedAt }
+//            rows: [{ id, name }] (trackers), hideDone (checklists), createdAt, updatedAt }
 //   marks: { id: "<listId>|<rowId>|<date>", listId, rowId, date, month }
 
 // Version 3 adds a lookup for repeating entries (birthdays and so on), which

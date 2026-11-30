@@ -33,7 +33,7 @@
     note = null, // replaces the small grey note on the right, if given
     highlightPriority = false, // Month/Year pages: put a highlighter stroke behind * priority entries
     yearToggle = false, // Month page: show the "year" tick that puts this line in the Year grid
-    checkbox = false, // plain lists: show tasks as ☐ / ☑ instead of • / ×
+    checkbox = false, // checklists: show tasks as ☐ / ☑ instead of • / ×
     onselect,
     onedit,
     onschedule,

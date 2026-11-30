@@ -1,5 +1,5 @@
-// Lists (collections): brain dumps, progress trackers and plain lists.
-// Brain dumps and plain lists live in the Lists tab; trackers in the Trackers tab.
+// Lists (collections): brain dumps, progress trackers and checklists.
+// Brain dumps and checklists live in the Lists tab; trackers in the Trackers tab.
 //
 // A list's own details (name, template, tracker rows) live in the `lists`
 // table. Its lines are ordinary entries whose `where` is "list:<id>", so
@@ -12,7 +12,7 @@ import { pushUndo } from './undo.svelte.js';
 export const TEMPLATES = {
   braindump: { label: 'Brain dump', glyph: '–', blurb: 'A freeform page with no dates. Send any line to a day or month when it needs one.' },
   tracker: { label: 'Progress tracker', glyph: '▦', blurb: 'A grid of things × days of the month. Click a square to fill it in.' },
-  plain: { label: 'Plain list', glyph: '☐', blurb: 'A simple checklist: reading list, gift ideas, packing.' },
+  plain: { label: 'Checklist' /* stored as 'plain' in saved data */, glyph: '☐', blurb: 'Tick things off: reading list, gift ideas, packing.' },
 };
 
 const newListId = () => 'l_' + crypto.randomUUID();

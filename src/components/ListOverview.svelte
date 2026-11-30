@@ -62,7 +62,7 @@
   const doneCount = (id) => (lines[id] || []).filter((e) => isTask(e) && e.state === 'done').length;
   const taskCount = (id) => (lines[id] || []).filter(isTask).length;
 
-  // A brain dump shows its newest lines; a plain list its first unfinished items.
+  // A brain dump shows its newest lines; a checklist its first unfinished items.
   function preview(l) {
     const all = lines[l.id] || [];
     if (l.template === 'plain') {
@@ -105,7 +105,7 @@
       <p>
         {isTrackers
           ? 'No trackers yet. A tracker is a grid of things × days of the month: habits, or anything you want to count.'
-          : 'No lists yet. A brain dump is a freeform page with no dates; a plain list is a simple checklist.'}
+          : 'No lists yet. A brain dump is a freeform page with no dates; a checklist is for ticking things off.'}
       </p>
       <button class="btn primary" onclick={oncreate}>+ New {isTrackers ? 'tracker' : 'list'}</button>
     </div>

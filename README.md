@@ -112,11 +112,11 @@ accounts and no server.
   - **Brain dump:** a freeform page with no dates. Select any line and press
     `<` to send it to a day or month: it becomes a task, a copy lands there,
     and the original stays in the brain dump marked `<`.
-  - **Plain list:** a checklist (☐ / ☑), with "hide done".
+  - **Checklist:** for ticking things off (☐ / ☑), with "hide done".
   - **Progress tracker:** your habits (or anything you're counting) down the
     side, the days of one month across the top; click a square to fill it.
     Rows carry over month to month; ‹ › change month.
-  **Subheads:** in a brain dump or plain list, start a line with `# ` to
+  **Subheads:** in a brain dump or checklist, start a line with `# ` to
   make it a heading (or select a line and press `#`; `.` turns it back
   into an item). Drag headings like any line to rearrange sections.
   Click a title to rename; drag names in the sidebar to reorder; drop an
@@ -200,7 +200,7 @@ src/
     MealCell.svelte    one square of the meal grid
     ListsView.svelte   the Lists and Trackers tabs: sidebar + the open one
     ListOverview.svelte  the overview cards
-    ListPage.svelte    a brain dump or plain list
+    ListPage.svelte    a brain dump or checklist
     TrackerPage.svelte a progress tracker grid
     EntryRow.svelte    one line in a log
     NewEntry.svelte    the line you type new entries into
