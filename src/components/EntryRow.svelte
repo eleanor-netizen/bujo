@@ -35,6 +35,7 @@
     yearToggle = false, // Month page: show the "year" tick that puts this line in the Year grid
     checkbox = false, // checklists: show tasks as ☐ / ☑ instead of • / ×
     onnoteclick = null, // makes the grey note on the right a link (the Ideas page: "go to where it was written")
+    canReorder = false, // in a rearrange-only list, any row can be dragged (even repeating ones)
     onselect,
     onedit,
     onschedule,
@@ -131,7 +132,7 @@
   }
 
   // Dragging: put the entry's id on the drag so the list it's dropped on knows what moved.
-  const draggable = $derived(act.canDrag(entry) && !editing && !scheduling);
+  const draggable = $derived((canReorder || act.canDrag(entry)) && !editing && !scheduling);
   let dragging = $state(false);
   function ondragstart(e) {
     e.dataTransfer.setData('application/x-bujo-entry', entry.id);

@@ -3,6 +3,8 @@
   It shows a thin blue line where the entry will land, and on drop asks
   actions.drop() to do the right thing (reorder, move, or migrate).
   Pass `where` = null for a list you can drag FROM but not onto.
+  Pass `onreorder(id, beforeId)` for a list that can only be rearranged
+  (its own entries dragged up and down), e.g. the Day view's events.
   Priority (*) entries get a pale yellow highlighter stroke in every list.
 -->
 <script>
@@ -11,7 +13,7 @@
   import * as act from '../lib/actions.js';
   import EntryRow from './EntryRow.svelte';
 
-  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null, onDate = null, onDateFor = null, highlightPriority = true, yearToggle = false, checkbox = false, onnoteclick = null } = $props();
+  let { entries, where = null, selection, compact = false, showOrigin = false, emptyHint = '', noteFor = null, onDate = null, onDateFor = null, highlightPriority = true, yearToggle = false, checkbox = false, onnoteclick = null, onreorder = null } = $props();
 
   // Where the dragged entry would land: before this entry id, or 'end'.
   let dropAt = $state(null);
@@ -20,7 +22,7 @@
   const isEntryDrag = (e) => e.dataTransfer?.types.includes(DRAG_TYPE);
 
   function ondragover(e) {
-    if (!where || !isEntryDrag(e)) return;
+    if ((!where && !onreorder) || !isEntryDrag(e)) return;
     e.preventDefault(); // allows dropping here
     e.stopPropagation(); // this list handles it, not whatever it sits inside
     e.dataTransfer.dropEffect = 'move';
@@ -45,12 +47,17 @@
   }
 
   async function ondrop(e) {
-    if (!where || !isEntryDrag(e)) return;
+    if ((!where && !onreorder) || !isEntryDrag(e)) return;
     e.preventDefault();
     e.stopPropagation();
     const id = e.dataTransfer.getData(DRAG_TYPE);
     const beforeId = dropAt === 'end' ? null : dropAt;
     dropAt = null;
+    if (onreorder) {
+      // Rearrange-only list: ignore anything dragged in from elsewhere.
+      if (entries.some((x) => x.id === id) && id !== beforeId) await onreorder(id, beforeId);
+      return;
+    }
     const entry = await db.entries.get(id);
     if (entry) await act.drop(entry, where, beforeId, entries, app.today);
   }
@@ -59,7 +66,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <ul class="list" class:compact class:open-empty={where && !entries.length} class:target={dropAt !== null} class:drop-end={dropAt === 'end'} {ondragover} {ondragleave} {ondrop}>
   {#each entries as entry (entry.id)}
-    <EntryRow {...selection.rowProps(entry)} {compact} {showOrigin} note={noteFor ? noteFor(entry) : null} onDate={onDateFor ? onDateFor(entry) : onDate} {highlightPriority} {yearToggle} {checkbox} onnoteclick={onnoteclick ? () => onnoteclick(entry) : null} dropBefore={dropAt === entry.id} />
+    <EntryRow {...selection.rowProps(entry)} canReorder={!!onreorder} {compact} {showOrigin} note={noteFor ? noteFor(entry) : null} onDate={onDateFor ? onDateFor(entry) : onDate} {highlightPriority} {yearToggle} {checkbox} onnoteclick={onnoteclick ? () => onnoteclick(entry) : null} dropBefore={dropAt === entry.id} />
   {/each}
   {#if !entries.length && emptyHint}
     <li class="hint">{emptyHint}</li>

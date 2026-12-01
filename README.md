@@ -11,7 +11,8 @@ accounts and no server.
   lines and any events added to the day), **Today's log** (tasks), and
   **Notes** (notes, and anything marked `!` as an idea). Type `o ` or `- `
   in the log and the line goes to its own section; the Notes section has
-  its own add line too.
+  its own add line too. Drag events up and down in "From the calendar" to
+  put them in the order you like; that order is saved for that day only.
 - **Bullets:** start a line with `-` for a note or `o` for an event. A line
   with no prefix (or `.`) is a task. Add `*` for priority or `!` for an idea.
   These prefixes can be combined, e.g. `* o Dinner`.

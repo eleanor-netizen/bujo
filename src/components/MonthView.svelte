@@ -85,6 +85,15 @@
     return () => sub.unsubscribe();
   });
 
+  // Close a date's extra "add" line once the cursor has really left that date.
+  // (Checked a moment later: clicking + removes the + button, which briefly
+  // looks like focus leaving, before the new line takes the cursor.)
+  function closeAddIfLeft(lineEl, d) {
+    setTimeout(() => {
+      if (addingTo === d && !lineEl.contains(document.activeElement)) addingTo = null;
+    }, 0);
+  }
+
   const go = (n) => (app.viewMonth = addMonths(ym, n));
   const goThisMonth = () => (app.viewMonth = app.today.slice(0, 7));
 
@@ -141,7 +150,7 @@
           class:monday={info.monday}
           class:today={d === app.today}
           use:dropZone={() => ({ where: calWhere(d), siblings: byDate[d] })}
-          onfocusout={(e) => addingTo === d && !e.currentTarget.contains(e.relatedTarget) && (addingTo = null)}
+          onfocusout={(e) => closeAddIfLeft(e.currentTarget, d)}
         >
           <button class="num" onclick={() => openDay(d)} title="Open this day">
             <span class:hl={d === app.today}>{info.num}</span>

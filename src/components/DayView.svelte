@@ -15,7 +15,8 @@
 -->
 <script>
   import { liveQuery } from 'dexie';
-  import { db, dayWhere, MEAL_SLOTS, mealWhere } from '../lib/db.js';
+  import { db, dayWhere, MEAL_SLOTS, mealWhere, getSetting, setSetting } from '../lib/db.js';
+  import { pushUndo } from '../lib/undo.svelte.js';
   import { addDays, longParts } from '../lib/dates.js';
   import { app, isTyping, overlayOpen, openMeals } from '../lib/app.svelte.js';
   import { openBefore, calendarBetween } from '../lib/queries.js';
@@ -75,13 +76,40 @@
   // all still live on this day, so an event typed here isn't added to the
   // monthly calendar).
   const isNoteLike = (e) => e.type === 'note' || (e.idea && e.type !== 'event');
+
+  // The order of the "From the calendar" section, set by dragging. It's
+  // saved for this day only (a list of entry ids), so rearranging a
+  // repeating or multi-day event here doesn't reshuffle it on other days
+  // or on the Month page. Anything not in the saved order goes at the end.
+  let eventOrder = $state([]);
+  $effect(() => {
+    const key = `eventOrder:${app.viewDate}`;
+    const sub = liveQuery(() => getSetting(key, [])).subscribe((v) => (eventOrder = v || []));
+    return () => sub.unsubscribe();
+  });
   const dayEvents = $derived(entries.filter((e) => e.type === 'event'));
   const dayNotes = $derived(entries.filter((e) => e.type !== 'event' && isNoteLike(e)));
   const dayTasks = $derived(entries.filter((e) => e.type !== 'event' && !isNoteLike(e)));
+  const events = $derived.by(() => {
+    const all = [...calendar, ...dayEvents];
+    const pos = (e) => { const i = eventOrder.indexOf(e.id); return i === -1 ? Infinity : i; };
+    return all.map((e, i) => ({ e, i })).sort((a, b) => pos(a.e) - pos(b.e) || a.i - b.i).map((x) => x.e);
+  });
+
+  async function reorderEvents(id, beforeId) {
+    const key = `eventOrder:${app.viewDate}`;
+    const before = eventOrder;
+    const ids = events.map((e) => e.id).filter((x) => x !== id);
+    const at = beforeId ? ids.indexOf(beforeId) : -1;
+    ids.splice(at === -1 ? ids.length : at, 0, id);
+    await setSetting(key, ids);
+    pushUndo('Reordered', () => setSetting(key, before), { silent: true });
+  }
+  const eventNote = (e) => (e.where.startsWith('cal:') ? calNote(e) : null);
   let notesLine = $state();
 
   const sel = new EntrySelection(
-    () => [...calendar, ...dayEvents, ...dayTasks, ...dayNotes, ...carried], // on-screen order
+    () => [...events, ...dayTasks, ...dayNotes, ...carried], // on-screen order
     (entry) => carried.some((c) => c.id === entry.id), // migrated "earlier" tasks leave the view
   );
 
@@ -151,12 +179,8 @@
   {#if calendar.length || dayEvents.length}
     <div class="group">
       <h2 class="label hl">From the calendar</h2>
-      {#if calendar.length}
-        <DropList entries={calendar} selection={sel} noteFor={calNote} onDate={app.viewDate} />
-      {/if}
-      {#if dayEvents.length}
-        <DropList entries={dayEvents} where={dayWhere(app.viewDate)} selection={sel} />
-      {/if}
+      <!-- Drag to rearrange (this day only). -->
+      <DropList entries={events} selection={sel} noteFor={eventNote} onDate={app.viewDate} onreorder={reorderEvents} />
     </div>
   {/if}
 
